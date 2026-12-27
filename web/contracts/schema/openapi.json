@@ -7545,6 +7545,17 @@
             ],
             "title": "Rerank Top K"
           },
+          "reranker_api_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reranker Api Key"
+          },
           "reranker_model": {
             "anyOf": [
               {
@@ -7555,6 +7566,32 @@
               }
             ],
             "title": "Reranker Model"
+          },
+          "reranker_provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "jina"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reranker Provider"
+          },
+          "reranker_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reranker Timeout Seconds"
           },
           "retrieval_profile": {
             "anyOf": [
@@ -29439,7 +29476,7 @@
         ]
       },
       "put": {
-        "description": "Persist the LlamaIndex engine knobs.\n\nRetrieval knobs take effect on the next query; indexing knobs only affect\ndocuments processed after the save.",
+        "description": "Persist the LlamaIndex engine knobs.\n\nThese settings are deployment-wide, so only an admin may choose where\npassages are sent for reranking or replace the credential used for it.\n\nRetrieval knobs take effect on the next query; indexing knobs only affect\ndocuments processed after the save.",
         "operationId": "update_llamaindex_pipeline_config_api_knowledge_bases_rag_pipelines_llamaindex_config_put",
         "parameters": [
           {

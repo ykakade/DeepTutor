@@ -298,3 +298,13 @@ def test_catalog_export_never_copies_unknown_fields_or_proxy_credentials(tmp_pat
     assert public["token"] == {"present": True}
     assert "future_credential" not in public
     assert "future_credential" not in public["models"][0]
+
+
+def test_export_omits_llamaindex_reranker_credential(tmp_path) -> None:
+    service = _runtime_service(tmp_path)
+    service.save_llamaindex({"reranker_provider": "jina", "reranker_api_key": "secret-rerank-key"})
+
+    exported = export_settings_profile(service=service, catalog=_catalog())
+
+    assert exported["profile"]["settings"]["llamaindex"]["reranker_provider"] == "jina"
+    assert "secret-rerank-key" not in json.dumps(exported)

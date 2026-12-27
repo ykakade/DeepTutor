@@ -385,8 +385,11 @@ DEFAULT_IMA_SETTINGS: dict[str, Any] = {
 # * ``top_k`` — default number of chunks a query returns.
 # * ``vector_top_k_multiplier`` / ``bm25_top_k_multiplier`` — how many extra
 #   candidates each child retriever fetches before fusion re-ranks to ``top_k``.
-# * ``reranker_model`` / ``rerank_top_k`` — optional cross-encoder refinement.
+# * ``reranker_model`` / ``rerank_top_k`` — optional reranking refinement.
 #   An empty model keeps the existing embedding-only ranking.
+# * ``reranker_provider`` — "local" (cross-encoder) or a hosted service. A hosted
+#   provider receives the query and candidate passages, so it is never implied by
+#   a credential. ``reranker_api_key`` / ``reranker_timeout_seconds`` apply to it.
 # * ``vector_index_type`` — FAISS index type for the next full index build.
 #   HNSW is opt-in and trades exact recall for sub-linear search at scale.
 # * ``chunk_size`` / ``chunk_overlap`` — indexing chunk geometry; changes apply
@@ -405,6 +408,8 @@ LLAMAINDEX_HNSW_VECTOR_INDEX = "hnsw"
 _LLAMAINDEX_VECTOR_INDEX_TYPES = frozenset(
     {LLAMAINDEX_FLAT_VECTOR_INDEX, LLAMAINDEX_HNSW_VECTOR_INDEX}
 )
+LLAMAINDEX_LOCAL_RERANKER = "local"
+_LLAMAINDEX_RERANKER_PROVIDERS = frozenset({LLAMAINDEX_LOCAL_RERANKER, "jina"})
 
 DEFAULT_LLAMAINDEX_SETTINGS: dict[str, Any] = {
     "version": 1,
@@ -412,7 +417,10 @@ DEFAULT_LLAMAINDEX_SETTINGS: dict[str, Any] = {
     "top_k": 5,
     "vector_top_k_multiplier": 2,
     "bm25_top_k_multiplier": 2,
+    "reranker_provider": LLAMAINDEX_LOCAL_RERANKER,
     "reranker_model": "",
+    "reranker_api_key": "",
+    "reranker_timeout_seconds": 10,
     "rerank_top_k": 50,
     "vector_index_type": LLAMAINDEX_FLAT_VECTOR_INDEX,
     "hnsw_m": 32,
@@ -1261,9 +1269,11 @@ class RuntimeSettingsService:
         }
 
     def _apply_llamaindex_process_overrides(self, settings: dict[str, Any]) -> dict[str, Any]:
-        # Only the retrieval profile had an env override historically
-        # (DEEPTUTOR_RAG_RETRIEVAL_PROFILE / RAG_RETRIEVAL_PROFILE); preserve it.
+        # DEEPTUTOR_RAG_RETRIEVAL_PROFILE / RAG_RETRIEVAL_PROFILE are historical.
+        # JINA_API_KEY supplies the credential only; it never selects the provider.
         payload = dict(settings)
+        if value := self._process_env_value("JINA_API_KEY"):
+            payload["reranker_api_key"] = value
         if value := (
             self._process_env_value("DEEPTUTOR_RAG_RETRIEVAL_PROFILE")
             or self._process_env_value("RAG_RETRIEVAL_PROFILE")
@@ -1278,6 +1288,9 @@ class RuntimeSettingsService:
         vector_index_type = _string(settings.get("vector_index_type")).lower()
         if vector_index_type not in _LLAMAINDEX_VECTOR_INDEX_TYPES:
             vector_index_type = LLAMAINDEX_FLAT_VECTOR_INDEX
+        reranker_provider = _string(settings.get("reranker_provider")).lower()
+        if reranker_provider not in _LLAMAINDEX_RERANKER_PROVIDERS:
+            reranker_provider = LLAMAINDEX_LOCAL_RERANKER
         chunk_size = _coerce_clamped_int(settings.get("chunk_size"), 512, 64, 8192)
         # Overlap must stay below the chunk size or chunking degenerates.
         chunk_overlap = _coerce_clamped_int(
@@ -1293,7 +1306,12 @@ class RuntimeSettingsService:
             "bm25_top_k_multiplier": _coerce_clamped_int(
                 settings.get("bm25_top_k_multiplier"), 2, 1, 10
             ),
+            "reranker_provider": reranker_provider,
             "reranker_model": _string(settings.get("reranker_model"))[:200],
+            "reranker_api_key": _string(settings.get("reranker_api_key")),
+            "reranker_timeout_seconds": _coerce_clamped_int(
+                settings.get("reranker_timeout_seconds"), 10, 1, 60
+            ),
             "rerank_top_k": _coerce_clamped_int(settings.get("rerank_top_k"), 50, 1, 100),
             "vector_index_type": vector_index_type,
             "hnsw_m": _coerce_clamped_int(settings.get("hnsw_m"), 32, 4, 64),

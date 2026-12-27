@@ -99,9 +99,14 @@ export interface LlamaIndexConfig {
   top_k: number;
   vector_top_k_multiplier: number;
   bm25_top_k_multiplier: number;
-  /** Optional Hugging Face cross-encoder model; empty disables reranking. */
+  /** "local" cross-encoder, or a hosted service that receives the passages. */
+  reranker_provider: "local" | "jina";
+  /** Local Hugging Face or provider model id; empty disables reranking. */
   reranker_model: string;
-  /** First-stage candidates scored by the optional cross-encoder. */
+  /** Whether a hosted-provider key is configured; the key is never returned. */
+  reranker_api_key_set: boolean;
+  reranker_timeout_seconds: number;
+  /** First-stage candidates scored by the optional reranker. */
   rerank_top_k: number;
   /** Vector index type used by the next full index build. */
   vector_index_type: "flat" | "hnsw";
@@ -484,7 +489,9 @@ export async function getLlamaIndexConfig(options?: {
 }
 
 export async function updateLlamaIndexConfig(
-  payload: Partial<Omit<LlamaIndexConfig, "version">>,
+  payload: Partial<
+    Omit<LlamaIndexConfig, "version" | "reranker_api_key_set">
+  > & { reranker_api_key?: string },
 ): Promise<LlamaIndexConfig> {
   const res = await apiFetch(apiUrl(LLAMAINDEX_CONFIG_PATH), {
     method: "PUT",

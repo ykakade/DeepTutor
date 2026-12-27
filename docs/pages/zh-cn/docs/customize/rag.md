@@ -46,6 +46,12 @@ python scripts/install_extras.py rag-lightrag
 
 LightRAG extra 只安装受支持的 LightRAG SDK；文档解析仍是 **Settings → Document Parsing** 下的独立选择。远程服务与实时资料库从知识引擎卡片或已连接 KB 中配置。
 
+### 对 LlamaIndex 结果重排序
+
+在 LlamaIndex 引擎卡片中填写重排序模型后才会启用重排序。**本地 cross-encoder** 在本机运行，需要安装 `rag-rerank` extra。**Jina AI（远程）** 不需要本地模型权重，适合内存较小的主机。
+
+远程方式会把每次查询及其候选段落发送给 Jina AI，但不会发送文件路径等文档元数据。它需要 API 密钥，可保存在服务器上，也可通过 `JINA_API_KEY` 提供；仅设置该变量不会启用远程重排序。启用身份验证后，只有管理员可以更改服务或密钥。请求超时、被限流或返回无效排序时，结果保持原有顺序。限定在所选文档内的检索不会重排序。
+
 ## 按数据归属选择
 
 - 部署应同时拥有文档与检索状态时，选择**本地索引**。

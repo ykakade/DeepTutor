@@ -236,7 +236,7 @@ def _effective_profile(
             ),
             "llamaindex": _selected_fields(
                 service.load_llamaindex(include_process_overrides=True),
-                tuple(DEFAULT_LLAMAINDEX_SETTINGS),
+                tuple(key for key in DEFAULT_LLAMAINDEX_SETTINGS if not _is_secret_field(key)),
             ),
             "graphrag": _selected_fields(service.load_graphrag(), tuple(DEFAULT_GRAPHRAG_SETTINGS)),
             "lightrag": _selected_fields(service.load_lightrag(), tuple(DEFAULT_LIGHTRAG_SETTINGS)),

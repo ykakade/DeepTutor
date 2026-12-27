@@ -406,6 +406,7 @@ export function LlamaIndexForm({
   const { t } = useTranslation();
   const [loaded, setLoaded] = useState<LlamaIndexConfig | null>(null);
   const [form, setForm] = useState<LlamaIndexConfig | null>(null);
+  const [rerankerApiKey, setRerankerApiKey] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -427,8 +428,12 @@ export function LlamaIndexForm({
   }, []);
 
   const dirty = useMemo(
-    () => !!form && !!loaded && JSON.stringify(form) !== JSON.stringify(loaded),
-    [form, loaded],
+    () =>
+      !!form &&
+      !!loaded &&
+      (!!rerankerApiKey.trim() ||
+        JSON.stringify(form) !== JSON.stringify(loaded)),
+    [form, loaded, rerankerApiKey],
   );
 
   if (!form) {
@@ -451,7 +456,12 @@ export function LlamaIndexForm({
         top_k: form.top_k,
         vector_top_k_multiplier: form.vector_top_k_multiplier,
         bm25_top_k_multiplier: form.bm25_top_k_multiplier,
+        reranker_provider: form.reranker_provider,
         reranker_model: form.reranker_model,
+        ...(rerankerApiKey.trim()
+          ? { reranker_api_key: rerankerApiKey.trim() }
+          : {}),
+        reranker_timeout_seconds: form.reranker_timeout_seconds,
         rerank_top_k: form.rerank_top_k,
         vector_index_type: form.vector_index_type,
         hnsw_m: form.hnsw_m,
@@ -465,6 +475,7 @@ export function LlamaIndexForm({
       });
       setLoaded(next);
       setForm(next);
+      setRerankerApiKey("");
       onChanged();
     } catch (err) {
       onError(err instanceof Error ? err.message : String(err));
@@ -473,6 +484,24 @@ export function LlamaIndexForm({
     }
   };
 
+  const removeRerankerApiKey = async () => {
+    setSaving(true);
+    try {
+      const { reranker_api_key_set } = await updateLlamaIndexConfig({
+        reranker_api_key: "",
+      });
+      // Patch the flag alone so other unsaved edits stay in the form.
+      setLoaded((prev) => (prev ? { ...prev, reranker_api_key_set } : prev));
+      set({ reranker_api_key_set });
+      onChanged();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const isRemoteReranker = form.reranker_provider !== "local";
   const isHybrid = form.retrieval_profile === "hybrid";
   const isHnsw = form.vector_index_type === "hnsw";
   const profiles: {
@@ -580,12 +609,84 @@ export function LlamaIndexForm({
             {t("Applies on the next query")}
           </span>
         </div>
+        <label className="mb-4 flex flex-col gap-1">
+          <span className="text-[12px] font-medium text-[var(--foreground)]">
+            {t("Reranking provider")}
+          </span>
+          <select
+            value={form.reranker_provider}
+            onChange={(e) =>
+              // Model ids are provider-specific, so never carry one over.
+              set({
+                reranker_provider: e.target
+                  .value as LlamaIndexConfig["reranker_provider"],
+                reranker_model: "",
+              })
+            }
+            className="w-full cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-[13px] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/25"
+          >
+            <option value="local">{t("Local cross-encoder")}</option>
+            <option value="jina">{t("Jina AI (remote)")}</option>
+          </select>
+          {isRemoteReranker && (
+            <span className="text-[11px] text-amber-700 dark:text-amber-400">
+              {t(
+                "Each search sends your question and the candidate passages to Jina AI. If the request fails, results keep their original order.",
+              )}
+            </span>
+          )}
+        </label>
+        {isRemoteReranker && (
+          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
+            <div>
+              <label className="flex flex-col gap-1">
+                <span className="text-[12px] font-medium text-[var(--foreground)]">
+                  {t("API key")}
+                </span>
+                <input
+                  type="password"
+                  value={rerankerApiKey}
+                  onChange={(e) => setRerankerApiKey(e.target.value)}
+                  disabled={saving}
+                  autoComplete="off"
+                  placeholder={
+                    form.reranker_api_key_set
+                      ? t("•••••••• (configured — leave blank to keep)")
+                      : t("Enter your Jina AI API key")
+                  }
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-[13px] text-[var(--foreground)] outline-none transition-colors focus:border-[var(--foreground)]/25 disabled:opacity-50"
+                />
+              </label>
+              {form.reranker_api_key_set && (
+                <button
+                  type="button"
+                  onClick={() => void removeRerankerApiKey()}
+                  disabled={saving}
+                  className="mt-1.5 text-[11px] font-medium text-red-600 transition-colors hover:text-red-700 disabled:opacity-40 dark:text-red-400"
+                >
+                  {t("Remove stored key")}
+                </button>
+              )}
+            </div>
+            <NumberField
+              label={t("Reranking timeout (seconds)")}
+              value={form.reranker_timeout_seconds}
+              min={1}
+              max={60}
+              onChange={(v) => set({ reranker_timeout_seconds: v })}
+            />
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]">
           <TextField
             label={t("Reranker model")}
-            hint={t(
-              "Leave empty to disable. Example: BAAI/bge-reranker-base. Requires the optional rag-rerank extra.",
-            )}
+            hint={
+              isRemoteReranker
+                ? t("Leave empty to disable. Example: jina-reranker-v3.5.")
+                : t(
+                    "Leave empty to disable. Example: BAAI/bge-reranker-base. Requires the optional rag-rerank extra.",
+                  )
+            }
             value={form.reranker_model}
             maxLength={200}
             onChange={(v) => set({ reranker_model: v })}

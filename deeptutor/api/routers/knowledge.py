@@ -41,7 +41,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, Response, Streami
 import httpx
 from pydantic import BaseModel, Field
 
-from deeptutor.api.routers.auth import require_admin
+from deeptutor.api.routers.auth import TokenPayload, require_admin, require_auth
 from deeptutor.api.utils.progress_broadcaster import ProgressBroadcaster
 from deeptutor.api.utils.task_id_manager import TaskIDManager
 from deeptutor.api.utils.task_log_stream import capture_task_logs, get_task_stream_manager
@@ -2159,7 +2159,11 @@ class LlamaIndexConfigUpdate(BaseModel):
     top_k: int | None = None
     vector_top_k_multiplier: int | None = None
     bm25_top_k_multiplier: int | None = None
+    reranker_provider: Literal["local", "jina"] | None = None
     reranker_model: str | None = None
+    # Tri-state like the PageIndex key: omit/None keeps it, "" clears it.
+    reranker_api_key: str | None = None
+    reranker_timeout_seconds: int | None = None
     rerank_top_k: int | None = None
     vector_index_type: str | None = None
     hnsw_m: int | None = None
@@ -2170,6 +2174,13 @@ class LlamaIndexConfigUpdate(BaseModel):
     image_description_concurrency: int | None = None
     image_description_batch_size: int | None = None
     image_description_timeout_seconds: int | None = None
+
+
+def _public_llamaindex_settings(settings: dict[str, Any], *, api_key_set: bool) -> dict[str, Any]:
+    """LlamaIndex settings for the UI, with the reranker key redacted."""
+    public = {key: value for key, value in settings.items() if key != "reranker_api_key"}
+    public["reranker_api_key_set"] = api_key_set
+    return public
 
 
 @router.get("/knowledge-bases/rag-pipelines/llamaindex/config")
@@ -2187,7 +2198,9 @@ async def get_llamaindex_pipeline_config():
         )
 
         settings = get_runtime_settings_service().load_llamaindex()
-        payload = dict(settings)
+        payload = _public_llamaindex_settings(
+            settings, api_key_set=bool(settings["reranker_api_key"])
+        )
         payload["effective_retrieval_profile"] = effective_retrieval_profile(
             settings.get("retrieval_profile")
         )
@@ -2198,8 +2211,14 @@ async def get_llamaindex_pipeline_config():
 
 
 @router.put("/knowledge-bases/rag-pipelines/llamaindex/config")
-async def update_llamaindex_pipeline_config(payload: LlamaIndexConfigUpdate):
+async def update_llamaindex_pipeline_config(
+    payload: LlamaIndexConfigUpdate,
+    token: TokenPayload | None = Depends(require_auth),
+):
     """Persist the LlamaIndex engine knobs.
+
+    These settings are deployment-wide, so only an admin may choose where
+    passages are sent for reranking or replace the credential used for it.
 
     Retrieval knobs take effect on the next query; indexing knobs only affect
     documents processed after the save.
@@ -2211,7 +2230,17 @@ async def update_llamaindex_pipeline_config(payload: LlamaIndexConfigUpdate):
         current = service.load_llamaindex(include_process_overrides=False)
         # Merge only the provided fields so partial saves never wipe others.
         updates = payload.model_dump(exclude_none=True)
-        return service.save_llamaindex({**current, **updates})
+        if any(
+            key in updates and updates[key] != current[key]
+            for key in ("reranker_provider", "reranker_api_key")
+        ):
+            await require_admin(token)
+        saved = service.save_llamaindex({**current, **updates})
+        return _public_llamaindex_settings(
+            saved, api_key_set=bool(service.load_llamaindex()["reranker_api_key"])
+        )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error updating LlamaIndex config: {e}")
         raise HTTPException(status_code=500, detail=str(e))

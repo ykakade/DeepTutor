@@ -1,4 +1,4 @@
-"""Optional cross-encoder reranking for the LlamaIndex pipeline."""
+"""Optional local or remote reranking for the LlamaIndex pipeline."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ from time import monotonic
 from typing import Any, Callable
 
 from llama_index.core.schema import MetadataMode, NodeWithScore
+
+from .remote_rerank import RemoteRerankError, rerank_remote
 
 logger = logging.getLogger(__name__)
 
@@ -344,6 +346,52 @@ def rerank_nodes(
     return [NodeWithScore(node=nodes[index].node, score=_sigmoid(score)) for index, score in ranked]
 
 
+def rerank_nodes_remotely(
+    query: str,
+    nodes: list[Any],
+    *,
+    top_k: int,
+    provider: str,
+    model_name: str,
+    api_key: str,
+    timeout_seconds: float,
+) -> list[Any]:
+    """Rerank with a hosted provider and return at most ``top_k`` nodes.
+
+    Any provider failure keeps the first-stage ordering, like the local path.
+    """
+    requested = max(1, int(top_k))
+    if not query or not nodes or not model_name:
+        return nodes[:requested]
+
+    # Send passage text only: node metadata can hold server file paths.
+    passages = [result.node.get_content(metadata_mode=MetadataMode.NONE) for result in nodes]
+    try:
+        ranked = rerank_remote(
+            provider,
+            query,
+            passages,
+            model_name=model_name,
+            api_key=api_key,
+            top_n=requested,
+            timeout_seconds=timeout_seconds,
+        )
+    except RemoteRerankError as exc:
+        logger.warning(
+            "Remote reranker %r failed for %d candidates; using embedding retrieval unchanged: %s",
+            provider,
+            len(nodes),
+            exc,
+        )
+        return nodes[:requested]
+
+    # Providers document no score range; keep source scores in the local 0..1 one.
+    return [
+        NodeWithScore(node=nodes[index].node, score=min(1.0, max(0.0, score)))
+        for index, score in ranked
+    ]
+
+
 atexit.register(clear_reranker_cache)
 
-__all__ = ["clear_reranker_cache", "rerank_nodes"]
+__all__ = ["clear_reranker_cache", "rerank_nodes", "rerank_nodes_remotely"]

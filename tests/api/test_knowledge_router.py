@@ -3790,6 +3790,59 @@ def test_llamaindex_config_endpoint_round_trips_reranker_knobs(monkeypatch, tmp_
     assert again["rerank_top_k"] == 25
 
 
+def test_llamaindex_config_endpoint_never_returns_the_reranker_key(
+    monkeypatch, tmp_path: Path
+) -> None:
+    service = RuntimeSettingsService(tmp_path, process_env={})
+    monkeypatch.setattr(config_module, "get_runtime_settings_service", lambda: service)
+    path = "/api/knowledge-bases/rag-pipelines/llamaindex/config"
+    client = TestClient(_build_app())
+    assert client.get(path).json()["reranker_api_key_set"] is False
+
+    saved = client.put(
+        path, json={"reranker_provider": "jina", "reranker_api_key": " secret-rerank-key "}
+    )
+    assert saved.json()["reranker_provider"] == "jina"
+    # A later save without the key keeps the stored one.
+    kept = client.put(path, json={"top_k": 7})
+    for response in (saved, kept, client.get(path)):
+        assert response.status_code == 200
+        assert response.json()["reranker_api_key_set"] is True
+        assert "secret-rerank-key" not in response.text
+    assert service.load_llamaindex()["reranker_api_key"] == "secret-rerank-key"
+
+    cleared = client.put(path, json={"reranker_api_key": ""})
+    assert cleared.json()["reranker_api_key_set"] is False
+    assert client.put(path, json={"reranker_provider": "other"}).status_code == 422
+
+
+def test_llamaindex_remote_reranker_requires_admin(monkeypatch, tmp_path: Path) -> None:
+    from deeptutor.api.routers import auth as auth_router
+    from deeptutor.services.auth import TokenPayload
+
+    service = RuntimeSettingsService(tmp_path, process_env={})
+    monkeypatch.setattr(config_module, "get_runtime_settings_service", lambda: service)
+    monkeypatch.setattr(auth_router, "AUTH_ENABLED", True)
+    app = _build_app()
+    role = "user"
+    app.dependency_overrides[auth_router.require_auth] = lambda: TokenPayload(
+        username="alice", role=role, user_id="u_alice"
+    )
+    client = TestClient(app)
+    path = "/api/knowledge-bases/rag-pipelines/llamaindex/config"
+
+    for change in ({"reranker_provider": "jina"}, {"reranker_api_key": "replacement"}):
+        assert client.put(path, json=change).status_code == 403
+    assert service.load_llamaindex()["reranker_provider"] == "local"
+    assert service.load_llamaindex()["reranker_api_key"] == ""
+    # The form resends the provider, so an unchanged value must still save.
+    unchanged = client.put(path, json={"reranker_provider": "local", "top_k": 7})
+    assert unchanged.status_code == 200
+
+    role = "admin"
+    assert client.put(path, json={"reranker_provider": "jina"}).status_code == 200
+
+
 def test_lightrag_config_validates_dedicated_llm_selection(monkeypatch, tmp_path: Path) -> None:
     from deeptutor.services.config.model_catalog import ModelCatalogService
 

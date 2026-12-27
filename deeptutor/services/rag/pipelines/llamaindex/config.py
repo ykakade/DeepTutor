@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.errors import MessageError
 from importlib.metadata import PackageNotFoundError, version
 import os
@@ -16,6 +16,7 @@ SUPPORTED_RETRIEVAL_PROFILES = {VECTOR_PROFILE, HYBRID_PROFILE}
 FLAT_VECTOR_INDEX = "flat"
 HNSW_VECTOR_INDEX = "hnsw"
 SUPPORTED_VECTOR_INDEX_TYPES = {FLAT_VECTOR_INDEX, HNSW_VECTOR_INDEX}
+LOCAL_RERANKER = "local"
 
 
 def should_show_progress() -> bool:
@@ -41,6 +42,9 @@ class RetrievalConfig:
     fusion_num_queries: int = 1
     reranker_model: str = ""
     rerank_top_k: int = 50
+    reranker_provider: str = LOCAL_RERANKER
+    reranker_api_key: str = field(default="", repr=False)
+    reranker_timeout_seconds: float = 10.0
 
     def candidate_top_k(self, top_k: int, multiplier: int) -> int:
         """Return the number of candidates to ask a child retriever for."""
@@ -92,7 +96,7 @@ def effective_retrieval_profile(profile: str | None) -> str:
 
 
 def normalize_reranker_model(value: str | None) -> str:
-    """Return a bounded Hugging Face model identifier (empty disables rerank)."""
+    """Return a bounded model identifier (empty disables rerank)."""
     return (value or "").strip()[:200]
 
 
@@ -144,6 +148,9 @@ def retrieval_config_from_settings() -> RetrievalConfig:
         bm25_top_k_multiplier=int(settings.get("bm25_top_k_multiplier", 2) or 2),
         reranker_model=normalize_reranker_model(settings.get("reranker_model")),
         rerank_top_k=int(settings.get("rerank_top_k", 50) or 50),
+        reranker_provider=str(settings.get("reranker_provider") or LOCAL_RERANKER),
+        reranker_api_key=str(settings.get("reranker_api_key") or ""),
+        reranker_timeout_seconds=float(settings.get("reranker_timeout_seconds", 10) or 10),
     )
 
 
@@ -203,6 +210,7 @@ def image_description_limits() -> tuple[int, float]:
 
 __all__ = [
     "HYBRID_PROFILE",
+    "LOCAL_RERANKER",
     "RetrievalConfig",
     "SUPPORTED_RETRIEVAL_PROFILES",
     "SUPPORTED_VECTOR_INDEX_TYPES",

@@ -3710,6 +3710,9 @@ export interface paths {
      * Update Llamaindex Pipeline Config
      * @description Persist the LlamaIndex engine knobs.
      *
+     *     These settings are deployment-wide, so only an admin may choose where
+     *     passages are sent for reranking or replace the credential used for it.
+     *
      *     Retrieval knobs take effect on the next query; indexing knobs only affect
      *     documents processed after the save.
      */
@@ -15870,8 +15873,14 @@ export interface components {
       readonly image_description_timeout_seconds?: number | null;
       /** Rerank Top K */
       readonly rerank_top_k?: number | null;
+      /** Reranker Api Key */
+      readonly reranker_api_key?: string | null;
       /** Reranker Model */
       readonly reranker_model?: string | null;
+      /** Reranker Provider */
+      readonly reranker_provider?: ("local" | "jina") | null;
+      /** Reranker Timeout Seconds */
+      readonly reranker_timeout_seconds?: number | null;
       /** Retrieval Profile */
       readonly retrieval_profile?: string | null;
       /** Top K */

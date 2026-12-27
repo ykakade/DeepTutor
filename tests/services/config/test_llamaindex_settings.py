@@ -172,3 +172,49 @@ def test_retrieval_config_uses_reranker_settings(monkeypatch) -> None:
     assert selected.reranker_model == "BAAI/bge-reranker-base"
     assert selected.rerank_candidate_top_k(5) == 25
     assert selected.rerank_candidate_top_k(40) == 40
+
+
+def test_remote_reranker_defaults_off_and_bounds_its_timeout(tmp_path: Path) -> None:
+    svc = RuntimeSettingsService(tmp_path, process_env={})
+    loaded = svc.load_llamaindex()
+    assert loaded["reranker_provider"] == "local"
+    assert loaded["reranker_api_key"] == ""
+    assert loaded["reranker_timeout_seconds"] == 10
+
+    saved = svc.save_llamaindex({"reranker_provider": " Jina ", "reranker_timeout_seconds": 999})
+    assert saved["reranker_provider"] == "jina"
+    assert saved["reranker_timeout_seconds"] == 60
+    # An unknown service must not receive passages.
+    assert svc.save_llamaindex({"reranker_provider": "other"})["reranker_provider"] == "local"
+
+
+def test_jina_env_key_is_a_credential_not_an_opt_in(tmp_path: Path) -> None:
+    svc = RuntimeSettingsService(tmp_path, process_env={"JINA_API_KEY": "from-env"})
+    svc.save_llamaindex({"reranker_api_key": "stored"})
+
+    loaded = svc.load_llamaindex()
+    assert loaded["reranker_api_key"] == "from-env"
+    assert loaded["reranker_provider"] == "local"
+    # Deployment overrides are never written back to disk.
+    assert svc.load_llamaindex(include_process_overrides=False)["reranker_api_key"] == "stored"
+
+
+def test_retrieval_config_uses_remote_reranker_settings(monkeypatch) -> None:
+    from deeptutor.services.rag.pipelines.llamaindex import config
+
+    monkeypatch.setattr(
+        config,
+        "_load_runtime_settings",
+        lambda: {
+            "reranker_provider": "jina",
+            "reranker_model": "jina-reranker-v3.5",
+            "reranker_api_key": "stored",
+            "reranker_timeout_seconds": 7,
+        },
+    )
+
+    selected = config.retrieval_config_from_settings()
+
+    assert selected.reranker_provider == "jina"
+    assert selected.reranker_api_key == "stored"
+    assert selected.reranker_timeout_seconds == 7.0

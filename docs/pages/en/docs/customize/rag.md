@@ -46,6 +46,12 @@ python scripts/install_extras.py rag-lightrag
 
 LightRAG's extra installs the supported LightRAG SDK only; document parsing remains an independent choice under **Settings → Document Parsing**. Remote and live-library integrations are configured from their Knowledge Center cards or from the connected KB.
 
+### Rerank LlamaIndex results
+
+Reranking is off until a reranker model is set on the LlamaIndex engine card. **Local cross-encoder** runs on the host and needs the `rag-rerank` extra. **Jina AI (remote)** needs no local weights, so it suits hosts with little memory.
+
+The remote option sends each query and its candidate passages to Jina AI. Document metadata, such as file paths, is not sent. It needs an API key, stored on the server or supplied through `JINA_API_KEY`; setting that variable alone does not enable remote reranking. With authentication on, only an administrator can change the provider or the key. If a request times out, is rate-limited, or returns an invalid ranking, results keep their original order. Searches limited to selected documents are not reranked.
+
 ## Choose by ownership
 
 - Choose a **local index** when the deployment should own both documents and retrieval state.

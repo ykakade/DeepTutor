@@ -21,11 +21,12 @@ from llama_index.core.vector_stores.utils import node_to_metadata_dict
 
 from .config import (
     HYBRID_PROFILE,
+    LOCAL_RERANKER,
     VECTOR_PROFILE,
     RetrievalConfig,
     retrieval_config_from_settings,
 )
-from .rerank import rerank_nodes
+from .rerank import rerank_nodes, rerank_nodes_remotely
 
 logger = logging.getLogger(__name__)
 
@@ -347,7 +348,7 @@ def retrieve_nodes(
     *,
     top_k: int = 5,
 ) -> list[Any]:
-    """Run first-stage retrieval and the optional cross-encoder reranker."""
+    """Run first-stage retrieval and the optional local or remote reranker."""
     config = retrieval_config_from_settings()
     candidate_top_k = config.rerank_candidate_top_k(top_k)
     retriever = build_retriever(
@@ -359,6 +360,17 @@ def retrieve_nodes(
     candidates = retriever.retrieve(query)
     if not config.reranker_model:
         return candidates[: max(1, int(top_k))]
+
+    if config.reranker_provider != LOCAL_RERANKER:
+        return rerank_nodes_remotely(
+            query,
+            candidates,
+            top_k=top_k,
+            provider=config.reranker_provider,
+            model_name=config.reranker_model,
+            api_key=config.reranker_api_key,
+            timeout_seconds=config.reranker_timeout_seconds,
+        )
 
     return rerank_nodes(
         query,
