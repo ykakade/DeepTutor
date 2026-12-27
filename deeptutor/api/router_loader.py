@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, FastAPI
 from starlette.routing import BaseRoute, Match, Route, WebSocketRoute
 
-from deeptutor.api.router_index import INDEX_PATH, source_fingerprint
+from deeptutor.api.router_index import INDEX_PATH, source_fingerprints
 from deeptutor.services.file_io import read_text
 
 
@@ -85,7 +85,7 @@ class RouterLoader:
         if lazy:
             try:
                 index = json.loads(read_text(INDEX_PATH))
-                if index["fingerprint"] == source_fingerprint():
+                if index["sources"] == source_fingerprints():
                     self.index = index["routers"]
             except (OSError, ValueError, KeyError):
                 pass

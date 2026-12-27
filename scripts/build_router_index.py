@@ -1,7 +1,7 @@
 """Regenerate the lazy API routing index after changing router declarations.
 
 Run with the project's Python environment: python scripts/build_router_index.py
-The index is an optimization only: a stale fingerprint falls back to eager load.
+The index is an optimization only: stale source fingerprints fall back to eager load.
 """
 
 import json
@@ -15,7 +15,7 @@ os.environ["DEEPTUTOR_CHAT_ENGINE"] = "python"
 from starlette.routing import WebSocketRoute  # noqa: E402
 
 from deeptutor.api.main import _router_loader  # noqa: E402
-from deeptutor.api.router_index import INDEX_PATH, source_fingerprint  # noqa: E402
+from deeptutor.api.router_index import INDEX_PATH, source_fingerprints  # noqa: E402
 
 routers = {}
 for reference, router in _router_loader.records.items():
@@ -40,7 +40,7 @@ for reference, router in _router_loader.records.items():
         )
     routers[reference] = patterns
 INDEX_PATH.write_text(
-    json.dumps({"fingerprint": source_fingerprint(), "routers": routers}, indent=2) + "\n",
+    json.dumps({"sources": source_fingerprints(), "routers": routers}, indent=2) + "\n",
     encoding="utf-8",
 )
 print(f"Indexed {len(routers)} routers; {sum(map(len, routers.values()))} routes")
