@@ -504,6 +504,9 @@ def _static_capability(
         # and embedding/adapters/gemini.py); match the same normalized form here
         # so "Vision: Auto" resolves identically for both spellings (#1579).
         model_lower = model.lower().removeprefix("models/")
+        if binding_lower == "vertex_ai":
+            # Vertex AI ids name their publisher: "google/gemini-2.5-flash".
+            model_lower = model_lower.removeprefix("google/")
         if capability == "supports_vision" and model_lower in _VISION_MODELS_BY_BINDING.get(
             binding_lower, ()
         ):

@@ -118,6 +118,20 @@ def test_setup_applies_runtime_resolvable_models_and_preserves_other_profiles(
     assert saved_system["sandbox_allow_subprocess"] is False
 
 
+def test_vertex_ai_setup_accepts_host_credentials(runtime_home, tmp_path):
+    from deeptutor.services.config import get_model_catalog_service, resolve_llm_runtime_config
+
+    result = apply_file(
+        tmp_path,
+        {"llm": {"provider": "vertex_ai", "model": "google/gemini-2.5-flash"}},
+    )
+
+    assert result.exit_code == 0, result.output
+    resolved = resolve_llm_runtime_config(get_model_catalog_service().load())
+    assert (resolved.binding, resolved.api_key) == ("vertex_ai", "")
+    assert resolved.effective_url == "https://aiplatform.googleapis.com"
+
+
 def test_check_creates_no_runtime_files_and_apply_honors_explicit_home(runtime_home, tmp_path):
     target = tmp_path / "explicit-home"
     payload = {"llm": {"provider": "ollama", "model": "local-model"}}

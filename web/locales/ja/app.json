@@ -282,6 +282,7 @@
   "local": "ローカル",
   "Base URL": "ベース URL",
   "API Key": "API キー",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Google サービス アカウント キー(JSON)を貼り付けるか、空欄のままにしてこのサーバーの Google 認証情報を使用します。",
   "Show API key": "API キーを表示",
   "Hide API key": "API キーを非表示",
   "Connection failed": "接続に失敗しました",

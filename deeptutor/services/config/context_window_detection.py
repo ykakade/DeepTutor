@@ -127,7 +127,8 @@ async def _detect_from_models_endpoint(
     on_log: Callable[[str], None] | None = None,
 ) -> int | None:
     base_url = str(llm_config.base_url or llm_config.effective_url or "").strip()
-    if not base_url:
+    # Vertex AI has no ``/models`` route next to its chat endpoint.
+    if not base_url or llm_config.binding == "vertex_ai":
         return None
 
     url = f"{base_url.rstrip('/')}/models"

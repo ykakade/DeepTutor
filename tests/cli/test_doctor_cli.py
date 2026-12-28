@@ -377,6 +377,26 @@ async def test_local_provider_does_not_require_placeholder_api_key(tmp_path) -> 
 
 
 @pytest.mark.asyncio
+async def test_vertex_ai_without_key_defers_to_host_credentials(tmp_path) -> None:
+    report = await run_diagnostics(
+        resolve_llm=lambda: _llm_config(
+            provider_name="vertex_ai",
+            binding="vertex_ai",
+            api_key="",
+            base_url="https://aiplatform.googleapis.com",
+            effective_url="https://aiplatform.googleapis.com",
+        ),
+        data_root=tmp_path,
+        load_rag_config=lambda: {"defaults": {}, "knowledge_bases": {}},
+    )
+
+    credentials = next(check for check in report.checks if check.key == "llm_credentials")
+    assert credentials.status == "skip"
+    assert "--online" in credentials.detail
+    assert report.ok is True
+
+
+@pytest.mark.asyncio
 async def test_unrecognized_headers_do_not_count_as_cloud_credentials(tmp_path) -> None:
     report = await run_diagnostics(
         resolve_llm=lambda: _llm_config(

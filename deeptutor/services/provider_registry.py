@@ -31,6 +31,7 @@ class ProviderSpec:
 
     # Which provider implementation to use:
     # "openai_compat" | "anthropic" | "azure_openai" | "openai_codex" | "github_copilot" | "codebuddy"
+    # | "claude_code" | "vertex_ai"
     backend: str = "openai_compat"
 
     env_extras: tuple[tuple[str, str], ...] = ()
@@ -49,6 +50,8 @@ class ProviderSpec:
     model_id_families: tuple[str, ...] = ()
     is_oauth: bool = False
     is_direct: bool = False
+    # An empty API key is valid: the provider then uses credentials of the host.
+    uses_host_credentials: bool = False
     thinking_style: str = ""
     # Substring patterns (case-insensitive) marking models whose native
     # reasoning trace should be surfaced. When the caller does not pass an
@@ -133,6 +136,10 @@ PROVIDER_ALIASES = {
     "azureopenai": "azure_openai",
     "google": "gemini",
     "google_genai": "gemini",
+    "vertex": "vertex_ai",
+    "vertexai": "vertex_ai",
+    "vertex-ai": "vertex_ai",
+    "google_vertex": "vertex_ai",
     "x_ai": "xai",
     "grok": "xai",
     "claude": "anthropic",
@@ -564,6 +571,17 @@ PROVIDERS: tuple[ProviderSpec, ...] = (
         display_name="Gemini",
         backend="openai_compat",
         default_api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
+    ),
+    ProviderSpec(
+        # Gemini on a Google Cloud project. "gemini" is not a keyword here, so a
+        # bare Gemini model id still resolves to the API-key provider above.
+        name="vertex_ai",
+        keywords=("vertex",),
+        env_key="",
+        display_name="Google Vertex AI",
+        backend="vertex_ai",
+        default_api_base="https://aiplatform.googleapis.com",
+        uses_host_credentials=True,
     ),
     ProviderSpec(
         name="zhipu",

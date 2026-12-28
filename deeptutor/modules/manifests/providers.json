@@ -14,6 +14,7 @@
   "services": [],
   "requirements": [
     "anthropic>=0.30.0",
+    "google-auth>=2.30.0,<3.0.0",
     "dashscope>=1.14.0",
     "perplexityai>=0.1.0",
     "webrouter>=0.17",

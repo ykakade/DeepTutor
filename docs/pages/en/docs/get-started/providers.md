@@ -37,6 +37,7 @@ Use **Settings → Models & services** for normal setup; it writes `data/user/se
 | FutureInfra             | `futureinfra`         | `https://futureinfra.ai/v1/ai`                            |
 | <img src="/provider-icons/gemini-color.svg" alt="" width="16" height="16" /> Gemini | `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai/`|
 | <img src="/provider-icons/githubcopilot.svg" alt="" width="16" height="16" /> GitHub Copilot | `github_copilot` | `https://api.githubcopilot.com`                          |
+| <img src="/provider-icons/gemini-color.svg" alt="" width="16" height="16" /> Google Vertex AI | `vertex_ai` | `https://aiplatform.googleapis.com` |
 | <img src="/provider-icons/groq.svg" alt="" width="16" height="16" /> Groq | `groq` | `https://api.groq.com/openai/v1`                         |
 | Lemonade                | `lemonade`            | `http://localhost:13305/api/v1`                          |
 | llama.cpp               | `llama_cpp`           | `http://localhost:8080/v1`                               |
@@ -80,6 +81,18 @@ Base URL: https://api.openai.com/v1
 
 :::tip
 Choose a provider-supported **API format** per LLM or Task profile. **Auto** routes automatically. Default URLs follow the selected format; custom URLs stay unchanged. Credential edits trigger model discovery; select matching models for bulk import. Per-model controls override detected capabilities.
+:::
+
+### Google Vertex AI
+
+Use this provider to run Gemini on your own Google Cloud project. The Vertex AI API must be enabled in the project, and the identity needs the **Vertex AI User** role (`roles/aiplatform.user`).
+
+- **API key**: paste the full JSON of a service account key. Leave it blank to use the server's [Application Default Credentials](https://cloud.google.com/docs/authentication/application-default-credentials): `gcloud auth application-default login`, `GOOGLE_APPLICATION_CREDENTIALS`, or an attached service account. DeepTutor renews access tokens automatically. A Gemini API key does not work here; use the **Gemini** provider for that.
+- **Base URL**: the default uses the `global` location. For a region, enter its host, such as `https://us-central1-aiplatform.googleapis.com`. The project comes from the credentials or `GOOGLE_CLOUD_PROJECT`. To select another project, enter `https://HOST/v1/projects/PROJECT/locations/LOCATION`.
+- **Model**: `google/gemini-2.5-flash`. The `google/` prefix is added to a bare Gemini model ID.
+
+:::caution
+A blank API key gives every user who may use this profile the server's Google identity for model calls. In a shared deployment, give that identity only the Vertex AI User role.
 :::
 
 ## Embedding Providers

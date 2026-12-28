@@ -283,6 +283,7 @@
   "local": "локально",
   "Base URL": "Базовий URL",
   "API Key": "API-ключ",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Вставте ключ сервісного облікового запису Google (JSON) або залиште поле порожнім, щоб використати облікові дані Google цього сервера.",
   "Show API key": "Показати API-ключ",
   "Hide API key": "Сховати API-ключ",
   "Connection failed": "Зʼєднання не вдалося",

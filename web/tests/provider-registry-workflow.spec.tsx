@@ -249,6 +249,25 @@ it("places ModelGo beside SiliconFlow with relationship badges and tracked setup
   expect(screen.queryByText("settings.providerServices.description")).toBeNull();
 });
 
+it("explains Google credentials for Vertex AI and tests it without a key", async () => {
+  live.connections = [{ id: "vertex", name: "Vertex account", provider: "vertex_ai", source_service: "llm", api_key: "", base_url: "", api_version: "", api_format: "auto" }];
+  mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ status: "connected", models: [] }) });
+  render(
+    <Harness
+      page="providers"
+      providerOptions={{
+        llm: [{ value: "vertex_ai", label: "Google Vertex AI", base_url: "https://aiplatform.googleapis.com", api_formats: [], default_api_format: "auto" }],
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Vertex account/ }));
+  expect(screen.getByText(/Paste a Google service account key \(JSON\), or leave blank/)).toBeTruthy();
+  expect(screen.queryByLabelText("settings.providerServices.protocol")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Test provider" }));
+  await waitFor(() => expect(mocks.fetch).toHaveBeenCalled());
+  expect(JSON.parse(mocks.fetch.mock.calls[0][1].body)).toMatchObject({ binding: "vertex_ai", api_key: "", base_url: "https://aiplatform.googleapis.com" });
+});
+
 it("switches MiniMax default endpoints and probes with the chosen protocol while preserving custom URLs", async () => {
   live.connections = [{ id: "minimax", name: "MiniMax account", provider: "minimax", source_service: "llm", api_key: "test-key", base_url: "", api_version: "", api_format: "auto" }];
   const stored = structuredClone(live);

@@ -419,6 +419,7 @@
   "local": "local",
   "Base URL": "Base URL",
   "API Key": "API Key",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.",
   "Show API key": "Show API key",
   "Hide API key": "Hide API key",
   "Connection failed": "Connection failed",

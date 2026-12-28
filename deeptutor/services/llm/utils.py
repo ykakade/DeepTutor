@@ -384,6 +384,10 @@ def build_auth_headers(api_key: str | None, binding: str | None = None) -> dict[
         return headers
 
     binding_lower = (binding or "").lower()
+    if binding_lower == "vertex_ai":
+        # The key is a service-account document. It must never go on the wire;
+        # ``services.llm.vertex_ai`` exchanges it for an access token.
+        return headers
     if binding_lower in {"anthropic", "claude"}:
         headers["x-api-key"] = api_key
         headers["anthropic-version"] = "2023-06-01"

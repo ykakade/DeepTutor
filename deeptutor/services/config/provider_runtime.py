@@ -1097,6 +1097,10 @@ def resolve_llm_runtime_config(
         else provider_pool.get(spec.name)
     )
     api_key = active_api_key or (mapped.api_key if mapped else "")
+    if spec.uses_host_credentials:
+        # An empty key selects the host's credentials. It must not pick up the
+        # identity saved in another profile of the same provider.
+        api_key = active_api_key
     api_base = active_api_base or ((mapped.api_base or "") if mapped else "")
     api_version = active_api_version or ((mapped.api_version or "") if mapped else "")
     if not api_base:

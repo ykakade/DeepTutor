@@ -1,4 +1,5 @@
 {
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Google 서비스 계정 키(JSON)를 붙여넣거나, 비워 두면 이 서버의 Google 사용자 인증 정보를 사용합니다.",
   "Module application check": "모듈 종합 응용 점검",
   "{{checked}}/{{total}} checks completed": "{{checked}}/{{total}}개 점검 완료",
   "Independent correct": "혼자 정답",

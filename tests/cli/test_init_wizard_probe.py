@@ -404,3 +404,71 @@ def test_wizard_search_providers_match_the_backend_spec_table() -> None:
     for name, spec in BACKEND.items():
         assert wizard[name].requires_api_key == spec.requires_api_key, name
         assert wizard[name].requires_base_url == spec.requires_base_url, name
+
+
+@pytest.mark.parametrize("finish_reason", ["stop", "error"])
+def test_vertex_ai_probe_uses_the_runtime_provider(
+    monkeypatch: pytest.MonkeyPatch, finish_reason: str
+) -> None:
+    """The saved key is a private document, so the raw HTTP probe must not send it."""
+    from deeptutor.services.llm.provider_core import vertex_ai_provider
+    from deeptutor_cli import init_wizard
+
+    calls = []
+
+    class FakeProvider:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+        async def chat(self, **_kwargs):
+            return SimpleNamespace(finish_reason=finish_reason, content="reply")
+
+        async def aclose(self):
+            calls.append("close")
+
+    monkeypatch.setattr(vertex_ai_provider, "VertexAIProvider", FakeProvider)
+    monkeypatch.setattr(
+        init_wizard.httpx, "Client", lambda **_kwargs: pytest.fail("raw HTTP probe used")
+    )
+    ok, _elapsed, error = init_wizard.probe_llm(
+        base_url="https://aiplatform.googleapis.com",
+        api_key="{}",
+        binding="vertex_ai",
+        model="google/gemini-2.5-flash",
+    )
+
+    assert (ok, error) == ((True, "") if finish_reason == "stop" else (False, "reply"))
+    assert calls == [
+        {
+            "api_key": "{}",
+            "api_base": "https://aiplatform.googleapis.com",
+            "default_model": "google/gemini-2.5-flash",
+        },
+        "close",
+    ]
+
+
+def test_vertex_ai_models_come_from_the_vertex_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
+    from deeptutor.runtime.banner import labels_for
+    from deeptutor.services.llm import vertex_ai
+    from deeptutor_cli import init_wizard
+
+    async def fetch(base_url, api_key):
+        if api_key == "bad":
+            raise RuntimeError("no access")
+        return ["google/gemini-2.5-pro"]
+
+    monkeypatch.setattr(vertex_ai, "fetch_vertex_models", fetch)
+    console = Console(file=StringIO())
+
+    def models(api_key):
+        return init_wizard.fetch_models(
+            console,
+            labels_for("en"),
+            base_url="https://aiplatform.googleapis.com",
+            api_key=api_key,
+            binding="vertex_ai",
+        )
+
+    assert models("") == ["google/gemini-2.5-pro"]
+    assert models("bad") == []

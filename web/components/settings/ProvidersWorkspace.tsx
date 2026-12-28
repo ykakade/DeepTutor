@@ -392,6 +392,13 @@ export function ProvidersWorkspace() {
                                 )}
                               </div>
                             )}
+                            {source.provider === "vertex_ai" && (
+                              <p className="text-[13px] leading-relaxed text-[var(--muted-foreground)]">
+                                {t(
+                                  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.",
+                                )}
+                              </p>
+                            )}
                             {source.provider === "modelgo" && (
                               <p className="text-[13px] leading-relaxed text-[var(--muted-foreground)]">
                                 {t("Get an API key:")}{" "}

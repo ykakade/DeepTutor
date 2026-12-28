@@ -400,6 +400,7 @@
   "local": "helyi",
   "Base URL": "Alap URL",
   "API Key": "API-kulcs",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Illesszen be egy Google-szolgáltatásfiók-kulcsot (JSON), vagy hagyja üresen a kiszolgáló Google-hitelesítő adatainak használatához.",
   "Show API key": "API-kulcs megjelenítése",
   "Hide API key": "API-kulcs elrejtése",
   "Connection failed": "A kapcsolódás nem sikerült",

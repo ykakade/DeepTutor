@@ -132,6 +132,17 @@ def _credentials_check(config: Any) -> DoctorCheck:
             status="pass",
             detail=f"Credentials are configured for {provider_name or 'the selected provider'}.",
         )
+    if provider and provider.uses_host_credentials:
+        return DoctorCheck(
+            key="llm_credentials",
+            label="LLM credentials",
+            status="skip",
+            detail=(
+                f"{provider.label} will use the credentials of this host. "
+                "Use --online to verify them."
+            ),
+            required=False,
+        )
     if provider and provider.is_direct and provider.name != "azure_openai":
         return DoctorCheck(
             key="llm_credentials",

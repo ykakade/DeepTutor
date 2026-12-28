@@ -1835,7 +1835,11 @@ function ProfileFields({
               onChange={(e) =>
                 updateProfileField(service, "api_key", e.target.value)
               }
-              placeholder="sk-..."
+              placeholder={
+                providerValue === "vertex_ai"
+                  ? '{"type": "service_account", ...}'
+                  : "sk-..."
+              }
             />
             <span className="absolute right-1 top-1/2 -translate-y-1/2">
               <Tooltip label={showApiKey ? t("Hide API key") : t("Show API key")} side="top">
@@ -1854,6 +1858,13 @@ function ProfileFields({
               </Tooltip>
             </span>
           </div>
+          {providerValue === "vertex_ai" && (
+            <p className="mt-1.5 text-[11px] text-[var(--muted-foreground)]">
+              {t(
+                "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.",
+              )}
+            </p>
+          )}
         </div>
       )}
       {!isCodexOAuth && !isCliLogin && !isGitHubCopilotAuth && (

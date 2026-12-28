@@ -281,6 +281,7 @@
   "local": "local",
   "Base URL": "URL base",
   "API Key": "Chave de API",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Cole uma chave de conta de serviço do Google (JSON) ou deixe em branco para usar as credenciais do Google deste servidor.",
   "Show API key": "Mostrar chave de API",
   "Hide API key": "Ocultar chave de API",
   "Connection failed": "Falha na conexão",

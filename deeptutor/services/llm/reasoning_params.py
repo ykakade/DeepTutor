@@ -148,8 +148,15 @@ def minimax_reasoning_kwargs(
     return result
 
 
+def _model_provider(provider: str | None) -> str:
+    """The key under which the model tables below list *provider*'s models."""
+    name = (provider or "").strip().lower()
+    # Vertex AI serves the same Gemini models, with the same effort limits.
+    return "gemini" if name == "vertex_ai" else name
+
+
 def _spec_name(spec: Any, binding: str | None) -> str:
-    return str(getattr(spec, "name", None) or binding or "").strip().lower()
+    return _model_provider(str(getattr(spec, "name", None) or binding or ""))
 
 
 def _matches(model_name: str, patterns: tuple[str, ...]) -> bool:
@@ -198,7 +205,7 @@ def default_reasoning_effort_for(provider: str | None, model: str | None) -> str
     The single source of truth is :data:`_PROVIDER_DEFAULT_OFF_PATTERNS` so every
     execution path agrees on which models need thinking disabled by default.
     """
-    provider_name = (provider or "").strip().lower()
+    provider_name = _model_provider(provider)
     off_patterns = _PROVIDER_DEFAULT_OFF_PATTERNS.get(provider_name)
     if off_patterns and _matches(model or "", off_patterns):
         if _minimal_is_off(provider_name, model):
@@ -219,7 +226,7 @@ def thinking_off_effort_for(provider: str | None, model: str | None) -> str:
     :data:`_MINIMAL_NOT_OFF_PATTERNS`, so adding a family to that table is
     still an obvious prompt to check this one.
     """
-    provider_name = (provider or "").strip().lower()
+    provider_name = _model_provider(provider)
     if _minimal_is_off(provider_name, model):
         return "minimal"
     return "none"

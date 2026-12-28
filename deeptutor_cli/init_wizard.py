@@ -10,6 +10,7 @@ the orchestrator in ``init_cmd.py`` stays a thin sequence of steps.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 import os
 import time
@@ -71,6 +72,7 @@ LLM_FALLBACK_MODELS: dict[str, tuple[str, ...]] = {
     "zhipu": ("glm-4.6", "glm-4.5", "glm-4-flash"),
     "moonshot": ("kimi-k2.6", "kimi-k2.5", "kimi-latest"),
     "gemini": ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"),
+    "vertex_ai": ("google/gemini-2.5-pro", "google/gemini-2.5-flash"),
     "siliconflow": (
         "Qwen/Qwen3-Coder-480B-A35B-Instruct",
         "deepseek-ai/DeepSeek-V3",
@@ -675,6 +677,16 @@ def fetch_models(
     if not base_url:
         return []
 
+    if binding == "vertex_ai":
+        from deeptutor.services.llm.vertex_ai import fetch_vertex_models
+
+        info(console, strings["init.fetch_models"].format(url=base_url))
+        try:
+            return asyncio.run(fetch_vertex_models(base_url, api_key))
+        except Exception as exc:
+            warn(console, strings["init.fetch_models_fail"].format(error=str(exc)[:160]))
+            return []
+
     url = base_url.rstrip("/") + "/models"
     headers: dict[str, str] = {}
 
@@ -904,6 +916,23 @@ def select_model(
 _REASONING_SAFE_PROBE_MAX_TOKENS = 4096
 
 
+async def _probe_vertex_ai(base_url: str, api_key: str, model: str) -> str:
+    """Probe through the runtime provider, which signs in to Google first."""
+    from deeptutor.services.llm.provider_core.vertex_ai_provider import VertexAIProvider
+
+    provider = VertexAIProvider(api_key=api_key, api_base=base_url, default_model=model)
+    try:
+        response = await provider.chat(
+            messages=[{"role": "user", "content": "ping"}],
+            max_tokens=_REASONING_SAFE_PROBE_MAX_TOKENS,
+        )
+    finally:
+        await provider.aclose()
+    if response.finish_reason == "error":
+        return (response.content or "provider returned an error")[:200]
+    return ""
+
+
 def probe_llm(*, base_url: str, api_key: str, binding: str, model: str) -> tuple[bool, int, str]:
     """Send a brief completion to verify credentials.
 
@@ -919,6 +948,9 @@ def probe_llm(*, base_url: str, api_key: str, binding: str, model: str) -> tuple
 
     started = time.monotonic()
     try:
+        if binding == "vertex_ai":
+            error = asyncio.run(_probe_vertex_ai(base_url, api_key, model))
+            return not error, int((time.monotonic() - started) * 1000), error
         if binding == "anthropic":
             url = base_url.rstrip("/") + "/messages"
             headers = {

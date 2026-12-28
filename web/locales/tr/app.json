@@ -285,6 +285,7 @@
   "local": "yerel",
   "Base URL": "Temel URL",
   "API Key": "API anahtarı",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Bir Google hizmet hesabı anahtarı (JSON) yapıştırın veya bu sunucunun Google kimlik bilgilerini kullanmak için boş bırakın.",
   "Show API key": "API anahtarını göster",
   "Hide API key": "API anahtarını gizle",
   "Connection failed": "Bağlantı başarısız oldu",

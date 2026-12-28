@@ -182,16 +182,26 @@ def _build_openai_client(
         if native_adapter is not None:
             return native_adapter
 
+    is_vertex = backend == "vertex_ai"
     # Same constructor recipe as the services-layer provider, so headers, the
     # SDK retry budget and the TLS bypass cannot drift between the two paths.
     sdk_kwargs = openai_sdk_client_kwargs(
-        api_key=config.api_key or "sk-no-key-required",
+        # A Vertex profile's key is a service-account document, not a bearer token.
+        api_key="sk-no-key-required" if is_vertex else config.api_key or "sk-no-key-required",
         base_url=config.base_url or None,
         extra_headers=config.extra_headers,
         spec=spec,
         disable_ssl_verify=disable_ssl_verify,
         sdk_max_retries=sdk_max_retries,
     )
+    if is_vertex:
+        from deeptutor.services.llm.vertex_ai import authorize_vertex_client
+
+        return _sanitize_chat_client(
+            authorize_vertex_client(
+                AsyncOpenAI(**sdk_kwargs), api_key=config.api_key, base_url=config.base_url
+            )
+        )
     if config.binding == "azure_openai" or (config.binding == "openai" and config.api_version):
         sdk_kwargs.pop("base_url", None)
         return _sanitize_chat_client(
@@ -910,4 +920,4 @@ def can_use_native_tool_calling(
         return False
     if supports_tools(binding, model):
         return True
-    return bool(spec and backend == "openai_compat")
+    return bool(spec and backend in {"openai_compat", "vertex_ai"})

@@ -139,6 +139,15 @@ def _build_runtime_provider(
             extra_headers=llm_config.extra_headers or None,
             api_version=llm_config.api_version,
         )
+    elif backend == "vertex_ai":
+        from deeptutor.services.llm.provider_core.vertex_ai_provider import VertexAIProvider
+
+        provider = VertexAIProvider(
+            api_key=api_key or None,
+            api_base=llm_config.effective_url or llm_config.base_url or None,
+            default_model=llm_config.model,
+            extra_headers=llm_config.extra_headers or None,
+        )
     elif backend == "anthropic":
         from deeptutor.services.llm.provider_core.anthropic_provider import AnthropicProvider
 

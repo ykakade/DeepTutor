@@ -414,6 +414,7 @@
   "local": "locale",
   "Base URL": "URL di base",
   "API Key": "Chiave API",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Incolla una chiave di un account di servizio Google (JSON) oppure lascia vuoto per usare le credenziali Google di questo server.",
   "Show API key": "Mostra la chiave API",
   "Hide API key": "Nascondi la chiave API",
   "Connection failed": "Connessione non riuscita",

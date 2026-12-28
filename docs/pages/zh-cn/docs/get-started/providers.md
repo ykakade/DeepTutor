@@ -37,6 +37,7 @@ DeepTutor 的模型 catalog 覆盖 LLM、Task Models、Embedding、Search、语�
 | FutureInfra             | `futureinfra`         | `https://futureinfra.ai/v1/ai`                            |
 | <img src="/provider-icons/gemini-color.svg" alt="" width="16" height="16" /> Gemini | `gemini` | `https://generativelanguage.googleapis.com/v1beta/openai/`|
 | <img src="/provider-icons/githubcopilot.svg" alt="" width="16" height="16" /> GitHub Copilot | `github_copilot` | `https://api.githubcopilot.com`                          |
+| <img src="/provider-icons/gemini-color.svg" alt="" width="16" height="16" /> Google Vertex AI | `vertex_ai` | `https://aiplatform.googleapis.com` |
 | <img src="/provider-icons/groq.svg" alt="" width="16" height="16" /> Groq | `groq` | `https://api.groq.com/openai/v1`                         |
 | Lemonade                | `lemonade`            | `http://localhost:13305/api/v1`                          |
 | llama.cpp               | `llama_cpp`           | `http://localhost:8080/v1`                               |
@@ -80,6 +81,18 @@ Base URL: https://api.openai.com/v1
 
 :::tip
 LLM/Task 按提供方选 **API format**，**Auto** 自动路由；默认 URL 随格式变，自填保留。凭据修改后自动发现模型，可批量选择导入，能力可覆盖。
+:::
+
+### Google Vertex AI
+
+使用此提供方可在你自己的 Google Cloud 项目中运行 Gemini。项目需启用 Vertex AI API，所用身份需具备 **Vertex AI User** 角色（`roles/aiplatform.user`）。
+
+- **API key**：粘贴服务账号密钥的完整 JSON。留空则使用服务器的[应用默认凭据](https://cloud.google.com/docs/authentication/application-default-credentials)：`gcloud auth application-default login`、`GOOGLE_APPLICATION_CREDENTIALS` 或绑定的服务账号。DeepTutor 会自动续期访问令牌。此处不能使用 Gemini API Key，请改用 **Gemini** 提供方。
+- **Base URL**：默认使用 `global` 位置。如需指定区域，请填写其主机，例如 `https://us-central1-aiplatform.googleapis.com`。项目取自凭据或 `GOOGLE_CLOUD_PROJECT`。如需使用其他项目，请填写 `https://HOST/v1/projects/PROJECT/locations/LOCATION`。
+- **Model**：`google/gemini-2.5-flash`。只填 Gemini 模型 ID 时会自动加上 `google/` 前缀。
+
+:::caution
+API key 留空时，所有可使用此配置的用户都会以服务器的 Google 身份调用模型。在共享部署中，请只为该身份授予 Vertex AI User 角色。
 :::
 
 ## Embedding Providers

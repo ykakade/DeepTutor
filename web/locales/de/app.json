@@ -297,6 +297,7 @@
   "local": "lokal",
   "Base URL": "Base URL",
   "API Key": "API-Key",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Fügen Sie einen Google-Dienstkontoschlüssel (JSON) ein oder lassen Sie das Feld leer, um die Google-Anmeldedaten dieses Servers zu verwenden.",
   "Show API key": "API-Key anzeigen",
   "Hide API key": "API-Key verbergen",
   "Connection failed": "Verbindung fehlgeschlagen",

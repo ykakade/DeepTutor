@@ -879,6 +879,11 @@ async def fetch_models(
 
         return await fetch_claude_code_models()
 
+    if canonical_provider_name(binding) == "vertex_ai":
+        from .vertex_ai import fetch_vertex_models
+
+        return await fetch_vertex_models(base_url, api_key)
+
     if is_local_llm_server(base_url):
         from . import local_provider
 
@@ -897,7 +902,7 @@ def _build_api_provider_presets() -> dict[str, ApiProviderPreset]:
         presets[spec.name] = {
             "name": spec.label,
             "base_url": spec.default_api_base,
-            "requires_key": not spec.is_oauth,
+            "requires_key": not (spec.is_oauth or spec.uses_host_credentials),
             "models": [],
             "binding": spec.name,
         }

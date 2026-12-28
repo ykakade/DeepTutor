@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from .github_copilot_provider import GitHubCopilotProvider
     from .openai_codex_provider import OpenAICodexProvider
     from .openai_compat_provider import OpenAICompatProvider
+    from .vertex_ai_provider import VertexAIProvider
 
 __all__ = [
     "AnthropicProvider",
@@ -30,6 +31,7 @@ __all__ = [
     "OpenAICodexProvider",
     "OpenAICompatProvider",
     "ToolCallRequest",
+    "VertexAIProvider",
 ]
 
 
@@ -42,6 +44,7 @@ _LAZY_TYPES = {
     "GitHubCopilotProvider": ("github_copilot_provider", "GitHubCopilotProvider"),
     "OpenAICodexProvider": ("openai_codex_provider", "OpenAICodexProvider"),
     "OpenAICompatProvider": ("openai_compat_provider", "OpenAICompatProvider"),
+    "VertexAIProvider": ("vertex_ai_provider", "VertexAIProvider"),
 }
 
 

@@ -419,6 +419,7 @@
   "local": "本地",
   "Base URL": "Base URL",
   "API Key": "API Key",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "粘贴 Google 服务账号密钥（JSON），或留空以使用此服务器的 Google 凭据。",
   "Show API key": "显示 API Key",
   "Hide API key": "隐藏 API Key",
   "Connection failed": "连接失败",

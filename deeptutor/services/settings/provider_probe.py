@@ -7,11 +7,13 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
+import httpx
 import requests
 
 from deeptutor.services.llm.cloud_provider import _auth_binding, _get_aiohttp_connector
 from deeptutor.services.llm.minimax_models import prioritize_model_names
 from deeptutor.services.llm.utils import build_auth_headers, collect_model_names
+from deeptutor.services.provider_registry import canonical_provider_name
 
 
 def model_services(item: dict) -> list[str]:
@@ -190,6 +192,47 @@ async def probe_search_provider(
         return {"status": "http_error", "models": []}
 
 
+async def _probe_vertex_ai(base_url: str, api_key: str | None) -> dict:
+    """Get an access token and read the publisher catalog with it."""
+    from deeptutor.services.llm.exceptions import (
+        LLMAuthenticationError,
+        LLMConfigError,
+        LLMProviderTransportError,
+    )
+    from deeptutor.services.llm.vertex_ai import fetch_vertex_models, resolve_vertex_base_url
+
+    try:
+        # Any project will do: this checks only the address the user typed.
+        resolve_vertex_base_url(base_url, "project")
+    except LLMConfigError:
+        return {"status": "invalid_url", "models": []}
+    try:
+        models = await asyncio.wait_for(fetch_vertex_models(base_url, api_key), timeout=30)
+    except (LLMAuthenticationError, LLMConfigError):
+        return {"status": "auth_error", "models": []}
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        category = (
+            "auth_error"
+            if status in {401, 403}
+            else "rate_limited"
+            if status == 429
+            else "http_error"
+        )
+        return {"status": category, "models": [], "http_status": status}
+    except (TimeoutError, httpx.TimeoutException):
+        return {"status": "timeout", "models": []}
+    except (LLMProviderTransportError, httpx.HTTPError):
+        return {"status": "unreachable", "models": []}
+    except ValueError:
+        return {"status": "invalid_response", "models": []}
+    return {
+        "status": "connected",
+        "models": [{"id": model, "services": ["llm"]} for model in models],
+        "capabilities": [{"category": "llm", "evidence": "metadata"}],
+    }
+
+
 async def probe_provider(
     binding: str,
     base_url: str,
@@ -206,6 +249,8 @@ async def probe_provider(
     """
     if binding == "volcengine_speech":
         return {"status": "unavailable", "models": []}
+    if canonical_provider_name(binding) == "vertex_ai":
+        return await _probe_vertex_ai(base_url, api_key)
     base_url = base_url.strip().rstrip("/")
     try:
         parsed = urlsplit(base_url)

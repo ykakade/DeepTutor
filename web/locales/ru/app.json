@@ -419,6 +419,7 @@
   "local": "локальный",
   "Base URL": "Базовый URL",
   "API Key": "API-ключ",
+  "Paste a Google service account key (JSON), or leave blank to use the Google credentials of this server.": "Вставьте ключ сервисного аккаунта Google (JSON) или оставьте поле пустым, чтобы использовать учётные данные Google этого сервера.",
   "Show API key": "Показать API-ключ",
   "Hide API key": "Скрыть API-ключ",
   "Connection failed": "Не удалось подключиться",

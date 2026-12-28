@@ -68,6 +68,7 @@ export const PROVIDER_ICONS: Readonly<Record<string, ProviderIconSpec>> = {
   stepfun: { file: "stepfun-color.svg" },
   tavily: { file: "tavily-color.svg" },
   unifically: { file: "unifically.webp" },
+  vertex_ai: { file: "gemini-color.svg" },
   vllm: { file: "vllm-color.svg" },
   volcengine: { file: "volcengine-color.svg" },
   volcengine_coding_plan: { file: "volcengine-color.svg" },
