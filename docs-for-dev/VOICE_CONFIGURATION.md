@@ -42,6 +42,14 @@ old preview; an in-flight preview can be cancelled. Request timeout accepts
   compatible-mode bases; a private endpoint must implement the selected
   protocol. Match key and endpoint region. Confirm voices through discovery
   and actual preview instead of assuming an old example remains available.
+- **OpenAI:** `gpt-realtime-*` models read text over a Realtime WebSocket
+  session because `/v1/audio/speech` does not serve them; the model ID selects
+  the transport. The adapter needs no microphone input, returns WAV or PCM,
+  and lets the chat speaker play audio while the rest is still being spoken.
+  It tells the model to read the passage and not answer it, but OpenAI does not
+  guarantee a word-for-word reading. The `fable`, `nova` and `onyx` voices exist
+  only in the Speech API. OpenAI shuts down `tts-1`, `tts-1-hd` and
+  `gpt-4o-mini-tts` on January 6, 2027.
 - **Other adapters:** a compatible chat endpoint does not establish a
   compatible speech API. Model options and live discovery determine supported
   voices and formats.

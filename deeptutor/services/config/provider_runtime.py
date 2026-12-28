@@ -401,10 +401,10 @@ class VoiceProviderSpec:
 
     ``default_api_base`` is the provider's **API base** (e.g.
     ``https://api.openai.com/v1``); the voice adapter appends ``/audio/speech``
-    or ``/audio/transcriptions``. ``adapter`` selects the HTTP adapter; the
-    OpenAI-compatible cluster all share ``openai_compat`` and differ only by
-    ``auth_style`` (Azure uses ``api-key``) and STT ``request_style``
-    (OpenRouter uses base64-JSON).
+    or ``/audio/transcriptions``. OpenAI's Realtime models use ``/realtime``
+    instead. ``adapter`` selects the HTTP adapter; the OpenAI-compatible
+    cluster all share ``openai_compat`` and differ only by ``auth_style`` (Azure
+    uses ``api-key``) and STT ``request_style`` (OpenRouter uses base64-JSON).
     """
 
     label: str
@@ -454,7 +454,7 @@ TTS_PROVIDERS: dict[str, VoiceProviderSpec] = {
     "openai": VoiceProviderSpec(
         label="OpenAI",
         default_api_base="https://api.openai.com/v1",
-        default_model="gpt-4o-mini-tts",
+        default_model="gpt-realtime-2.1-mini",
     ),
     "mistral": VoiceProviderSpec(
         label="Mistral (Voxtral TTS)",
@@ -1426,9 +1426,12 @@ def resolve_tts_runtime_config(
     api_key = _as_str((profile or {}).get("api_key"))
     if not api_key and spec.is_local:
         api_key = "sk-no-key-required"
-    from deeptutor.services.voice.options import voice_model_options
+    from deeptutor.services.voice.options import is_openai_realtime_tts, voice_model_options
 
     options = voice_model_options(provider, "tts", resolved_model)
+    adapter = spec.adapter
+    if provider == "openai" and is_openai_realtime_tts(resolved_model):
+        adapter = "openai_realtime"
     voice = _as_str((model or {}).get("voice"))
     expert_voice = _as_str((model or {}).get("expert_voice"))
     response_format = _as_str((model or {}).get("response_format")) or options["formats"][0]
@@ -1443,7 +1446,7 @@ def resolve_tts_runtime_config(
     return TTSConfig(
         model=resolved_model,
         provider_name=provider,
-        adapter=spec.adapter,
+        adapter=adapter,
         auth_style=spec.auth_style,
         api_key=api_key,
         app_id=_as_str((profile or {}).get("app_id")),

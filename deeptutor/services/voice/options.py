@@ -20,6 +20,17 @@ def is_qwen_audio_tts(model: str) -> bool:
     return model.startswith("qwen-audio-") and "-tts-" in model
 
 
+def is_openai_realtime_tts(model: str) -> bool:
+    """Voice-agent models speak over a Realtime session, not ``/audio/speech``.
+
+    The transcription and translation members of the family cannot read supplied
+    text aloud.
+    """
+    return model.startswith("gpt-realtime") and not any(
+        part in model for part in ("whisper", "translate")
+    )
+
+
 ISO_LANGUAGES = choices("zh en ja ko de fr es pt it ru ar id tr hu".split())
 VOLC_LANGUAGES = choices(
     "zh-CN en-US ja-JP id-ID es-MX pt-BR de-DE fr-FR ko-KR fil-PH ms-MY th-TH ar-SA it-IT bn-BD el-GR nl-NL ru-RU tr-TR vi-VN pl-PL ro-RO ne-NP uk-UA yue-CN".split()
@@ -83,7 +94,24 @@ def _tts_models(provider: str) -> tuple[list[dict], str]:
             for m in ["tts-1", "tts-1-hd"]
         ],
     ]
-    if provider in {"openai", "azure_openai"}:
+    if provider == "openai":
+        realtime = [
+            preset(
+                model,
+                formats=["wav", "pcm"],
+                speed={"min": 0.25, "max": 1.5, "step": 0.05},
+                instructions=True,
+                configuration_note=(
+                    "Reads the text over the OpenAI Realtime API and returns WAV or PCM audio. "
+                    "Voices are OpenAI Realtime names such as marin or cedar. "
+                    "OpenAI notes that the spoken words may not match the text exactly."
+                ),
+            )
+            for model in ["gpt-realtime-2.1-mini", "gpt-realtime-2.1"]
+        ]
+        # The Speech API models stay selectable until OpenAI retires them on 2027-01-06.
+        return realtime + openai, "https://developers.openai.com/api/docs/guides/text-to-speech"
+    if provider == "azure_openai":
         return openai, "https://developers.openai.com/api/docs/guides/text-to-speech"
     if provider == "openrouter":
         for model in openai:
