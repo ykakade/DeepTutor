@@ -330,3 +330,29 @@ def test_admin_delete_cleans_explicit_book_permissions(shared_env) -> None:
     assert alice is not None and editor is not None
     assert "bk_shared" not in normalize_book_permission(alice.get("book_permission")).books_dict()
     assert "bk_shared" not in normalize_book_permission(editor.get("book_permission")).books_dict()
+
+
+def test_repair_log_is_for_editors_only(shared_env):
+    from deeptutor.book.repair_log import RepairLog, SceneVersion
+
+    client, shared = shared_env
+    shared.save_repair_log(
+        RepairLog(
+            book_id="bk_shared",
+            page_id="pg_1",
+            block_id="blk_1",
+            versions=[SceneVersion(code="class Demo(Scene): pass", error="boom")],
+        )
+    )
+    url = "/api/books/bk_shared/pages/pg_1/blocks/blk_1/repair-log"
+
+    for token in ("root", "editor"):
+        response = client.get(url, headers=_headers(token))
+        assert response.status_code == 200
+        assert "class Demo(Scene): pass" in response.text
+        assert "animation-repair-blk_1.md" in response.headers["content-disposition"]
+    for token in ("alice", "reader", "default-learner"):
+        assert client.get(url, headers=_headers(token)).status_code in (403, 404)
+
+    missing = url.replace("blk_1", "blk_2")
+    assert client.get(missing, headers=_headers("editor")).status_code == 404

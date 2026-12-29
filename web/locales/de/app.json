@@ -4147,6 +4147,7 @@
   "Failed at": "Fehlerzeitpunkt",
   "Finish reason": "Abschlussgrund",
   "Copy diagnostics": "Diagnose kopieren",
+  "Download repair log": "Reparaturprotokoll herunterladen",
   "Copy failed": "Kopieren fehlgeschlagen",
   "Adjust repair timeout": "Zeitlimit für Korrekturen anpassen",
   "Previous result": "Vorheriges Ergebnis",

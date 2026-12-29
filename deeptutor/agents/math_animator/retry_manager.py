@@ -42,6 +42,7 @@ class CodeRetryManager:
         on_retry: Callable[[RetryAttempt], Awaitable[None]] | None = None,
         on_status: Callable[[str], Awaitable[None]] | None = None,
         on_repair_start: Callable[[int, float, str], None] | None = None,
+        on_rejected: Callable[[int, str, str], None] | None = None,
         max_retries: int = 4,
         repair_timeout_seconds: float = 180.0,
         review_timeout_seconds: float = 120.0,
@@ -53,6 +54,9 @@ class CodeRetryManager:
         self.on_retry = on_retry
         self.on_status = on_status
         self.on_repair_start = on_repair_start
+        # Receives every scene version that failed, including the last one, with
+        # the number of the repair that wrote it (0 for the generated scene).
+        self.on_rejected = on_rejected
         # A post-render record-only review must stay ``passed=False`` so the
         # warning is visible, but it must not start another repair round.
         self.review_is_advisory = review_is_advisory
@@ -155,6 +159,8 @@ class CodeRetryManager:
                             ),
                         )
                         retry_history.append(retry_attempt)
+                        if self.on_rejected is not None:
+                            self.on_rejected(attempt, code, retry_attempt.error)
                         if self.on_retry is not None:
                             await self.on_retry(retry_attempt)
                         if self.on_status is not None:
@@ -175,6 +181,8 @@ class CodeRetryManager:
                 # A deadline during visual repair is not a fresh render failure.
                 raise
             except ManimRenderError as exc:
+                if self.on_rejected is not None:
+                    self.on_rejected(attempt, code, str(exc))
                 if _is_non_retriable_environment_error(str(exc)):
                     raise ManimRenderError(
                         "Render failed because local LaTeX is missing. "

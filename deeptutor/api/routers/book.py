@@ -30,6 +30,7 @@ from deeptutor.book.models import (
     LearningCaptureStatus,
     Spine,
 )
+from deeptutor.book.repair_log import render_repair_log, repair_log_filename
 from deeptutor.book.storage import get_book_storage
 from deeptutor.book.streaming import SOURCE as BOOK_SOURCE
 from deeptutor.multi_user.audit import log_admin_action, log_usage
@@ -837,6 +838,27 @@ async def get_page(book_id: str, page_id: str) -> dict[str, Any]:
             else None
         ),
     }
+
+
+@router.get("/books/{book_id}/pages/{page_id}/blocks/{block_id}/repair-log")
+async def download_repair_log(book_id: str, page_id: str, block_id: str) -> Response:
+    """Download the rejected scenes and errors of a failed animation block.
+
+    Editors only: the log holds raw renderer output that the page leaves out.
+    """
+    engine = _resolve_book_or_404(book_id, edit=True).engine
+    log = engine.storage.load_repair_log(book_id, page_id, block_id)
+    if log is None:
+        raise HTTPException(status_code=404, detail="Repair log not found")
+    return Response(
+        content=render_repair_log(log),
+        media_type="text/markdown; charset=utf-8",
+        headers={
+            "Content-Disposition": content_disposition(
+                repair_log_filename(log), disposition="attachment"
+            )
+        },
+    )
 
 
 @router.delete("/books/{book_id}")

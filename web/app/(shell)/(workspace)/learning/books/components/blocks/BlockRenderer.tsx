@@ -23,8 +23,9 @@ import QuizBlock, { type QuizAttemptArgs } from "./QuizBlock";
 import UserNoteBlock from "./UserNoteBlock";
 import FigureBlock from "./FigureBlock";
 import InteractiveBlock from "./InteractiveBlock";
-import { repairFailure, type AnimationProgress } from "@/lib/book-animation";
+import { hasRepairLog, repairFailure, type AnimationProgress } from "@/lib/book-animation";
 import AnimationDiagnostics from "./AnimationDiagnostics";
+import RepairLogLink from "./RepairLogLink";
 import AnimationBlock from "./AnimationBlock";
 import CodeBlock from "./CodeBlock";
 import TimelineBlock from "./TimelineBlock";
@@ -119,6 +120,11 @@ export default function BlockRenderer({
   }, [confirmDelete]);
 
   const failure = repairFailure(block);
+  // The log holds raw renderer output, so the server only gives it to editors.
+  const repairLog =
+    onRegenerate && bookId && currentPageId && hasRepairLog(block) ? (
+      <RepairLogLink bookId={bookId} pageId={currentPageId} blockId={block.id} />
+    ) : null;
   if (block.type === "animation" && (animationProgress || failure)) {
     return (
       <AnimationDiagnostics
@@ -126,6 +132,7 @@ export default function BlockRenderer({
         progress={animationProgress}
         failure={failure}
         onRetry={onRegenerate ? () => onRegenerate(block) : undefined}
+        repairLog={repairLog}
       />
     );
   }
@@ -164,6 +171,7 @@ export default function BlockRenderer({
             {t("Retry")}
           </button>
         )}
+        {repairLog && <div className="mt-1 text-xs">{repairLog}</div>}
       </div>
     );
   }

@@ -4252,6 +4252,7 @@
   "Failed at": "失敗時間",
   "Finish reason": "結束原因",
   "Copy diagnostics": "複製診斷資訊",
+  "Download repair log": "下載修復日誌",
   "Copy failed": "複製失敗",
   "Adjust repair timeout": "調整修復時限",
   "Previous result": "上次結果",

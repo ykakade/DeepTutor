@@ -35,6 +35,8 @@ class RepairProgress(Protocol):
 
     async def update(self, outcome: StreamOutcome | None) -> None: ...
 
+    def rejected(self, attempt: int, code: str, error: str) -> None: ...
+
 
 def _record_only_review(
     review: VisualReviewResult | None,
@@ -280,6 +282,7 @@ class MathAnimatorPipeline:
             on_retry=on_retry,
             on_status=on_retry_status,
             on_repair_start=repair_progress.start if repair_progress else None,
+            on_rejected=repair_progress.rejected if repair_progress else None,
             review_callback=review_callback,
             review_is_advisory=review_is_advisory,
             repair_callback=lambda current_code, error_message, attempt: self.repair_agent.repair(

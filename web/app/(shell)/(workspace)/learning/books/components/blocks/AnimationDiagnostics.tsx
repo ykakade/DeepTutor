@@ -2,7 +2,7 @@
 
 import { FAILURE_CAUSES } from '@/lib/book-failure'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AlertTriangle, ChevronDown, Copy, Loader2, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { repairDetails, type AnimationProgress, type repairFailure } from '@/lib/book-animation'
@@ -11,9 +11,10 @@ type Props = {
   progress?: AnimationProgress
   failure?: ReturnType<typeof repairFailure>
   onRetry?: () => void
+  repairLog?: ReactNode
 }
 
-export default function AnimationDiagnostics({ progress, failure, onRetry }: Props) {
+export default function AnimationDiagnostics({ progress, failure, onRetry, repairLog }: Props) {
   const { t, i18n } = useTranslation()
   const [copy, setCopy] = useState<'idle' | 'done' | 'error'>('idle')
   if (!progress && !failure) return null
@@ -106,6 +107,7 @@ export default function AnimationDiagnostics({ progress, failure, onRetry }: Pro
               {t('Adjust repair timeout')}
             </Link>
           )}
+          {repairLog}
         </div>
       )}
       {rows.length > 0 && (

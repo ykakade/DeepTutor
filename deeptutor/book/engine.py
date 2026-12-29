@@ -1776,6 +1776,7 @@ class BookEngine:
             language=book.language,
             knowledge_bases=book.knowledge_bases,
             stream=bstream,
+            storage=self.storage,
         )
         # Resolve previous block by planning order so the bridge text can be
         # refreshed alongside the block itself.
@@ -2030,6 +2031,7 @@ class BookEngine:
                     block=block,
                     language=book.language,
                     knowledge_bases=book.knowledge_bases,
+                    storage=self.storage,
                 )
                 async with bstream.stage(STAGE_COMPILATION):
                     await generator.generate(ctx)

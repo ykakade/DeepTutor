@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import AnimationDiagnostics from '@/app/(shell)/(workspace)/learning/books/components/blocks/AnimationDiagnostics'
+import BlockRenderer from '@/app/(shell)/(workspace)/learning/books/components/blocks/BlockRenderer'
 import { reduceAnimationProgress, repairDetails, repairFailure } from '@/lib/book-animation'
 import type { Block } from '@/lib/book-types'
 
@@ -151,4 +152,47 @@ it('keeps unclassified repair errors on the existing error path', () => {
       },
     })
   ).toBeUndefined()
+})
+
+it.each([
+  ['a stopped repair', { stage: 'code_repair', cause: 'local_deadline' }],
+  ['used-up repairs', {}],
+])('offers the repair log of %s to editors only', (_name, diagnostics) => {
+  const block = {
+    id: 'b/1',
+    type: 'animation',
+    status: 'error',
+    error: 'failed',
+    params: {},
+    payload: {},
+    source_anchors: [],
+    title: '',
+    created_at: 1,
+    updated_at: 2,
+    metadata: {
+      failure: {
+        kind: 'stage' in diagnostics ? 'animation_repair_timeout' : 'generator_error',
+        diagnostics: { ...diagnostics, repair_log: true },
+      },
+    },
+  } as Block
+  const view = render(
+    <BlockRenderer block={block} bookId="bk" currentPageId="pg" onRegenerate={vi.fn()} />
+  )
+  expect(screen.getByText('Download repair log').closest('a')?.getAttribute('href')).toMatch(
+    /\/books\/bk\/pages\/pg\/blocks\/b%2F1\/repair-log(\?|$)/
+  )
+  view.rerender(<BlockRenderer block={block} bookId="bk" currentPageId="pg" />)
+  expect(screen.queryByText('Download repair log')).toBeNull()
+
+  const failure = { kind: 'generator_error', diagnostics }
+  view.rerender(
+    <BlockRenderer
+      block={{ ...block, metadata: { failure } }}
+      bookId="bk"
+      currentPageId="pg"
+      onRegenerate={vi.fn()}
+    />
+  )
+  expect(screen.queryByText('Download repair log')).toBeNull()
 })

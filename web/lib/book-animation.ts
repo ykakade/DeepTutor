@@ -61,6 +61,13 @@ export function repairFailure(block: Pick<Block, 'type' | 'status' | 'metadata'>
   }
 }
 
+/** Whether the server kept the rejected scenes of this block's failed run. */
+export function hasRepairLog(block: Pick<Block, 'type' | 'status' | 'metadata'>): boolean {
+  if (block.type !== 'animation' || block.status !== 'error') return false
+  const failure = block.metadata?.failure as Fields | undefined
+  return (failure?.diagnostics as Fields | undefined)?.repair_log === true
+}
+
 // Book metadata can also come from imported/shared books. Only these fields
 // may be shown or copied. In particular, never copy the raw exception.
 export function repairDetails(data: Fields) {

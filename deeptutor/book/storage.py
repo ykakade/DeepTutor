@@ -15,6 +15,8 @@ Layout (relative to ``data/user/workspace/book/``)::
     ├── log.md           # Append-only operation log
     ├── pages/
     │   └── {page_id}.json
+    ├── animation_repairs/
+    │   └── {page_id}/{block_id}.json  # Rejected scenes of a failed animation
     └── assets/
         └── ...
 """
@@ -33,6 +35,8 @@ from deeptutor.services.file_io import atomic_write_text as _atomic_write_text
 from deeptutor.services.path_service import PathService, get_path_service
 
 from .models import (
+    BlockStatus,
+    BlockType,
     Book,
     BookInputs,
     ExplorationReport,
@@ -43,6 +47,7 @@ from .models import (
     Spine,
     pages_in_reading_order,
 )
+from .repair_log import RepairLog
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +82,13 @@ def _safe_page_id(page_id: str) -> str:
     value = (page_id or "").strip()
     if not value or _SAFE_ID.search(value):
         raise ValueError(f"Invalid page id: {page_id!r}")
+    return value
+
+
+def _safe_block_id(block_id: str) -> str:
+    value = (block_id or "").strip()
+    if not value or _SAFE_ID.search(value):
+        raise ValueError(f"Invalid block id: {block_id!r}")
     return value
 
 
@@ -317,6 +329,7 @@ class BookStorage:
             self.path_service.get_book_page_file(book_id, page_id),
             page.model_dump(mode="json"),
         )
+        self._prune_repair_logs(page)
 
     def load_page(self, book_id: str, page_id: str) -> Page | None:
         try:
@@ -357,10 +370,56 @@ class BookStorage:
             )
         except ValueError:
             return False
+        shutil.rmtree(self._repair_logs_dir(book_id, page_id), ignore_errors=True)
         if path.exists():
             path.unlink()
             return True
         return False
+
+    # ── Animation repair logs ────────────────────────────────────────────
+    #
+    # One file per block, for its latest failed run. A log lasts as long as the
+    # failure it explains: a new failure replaces it, and saving the page drops
+    # it once the block is ready, has another type, or is gone.
+
+    def _repair_logs_dir(self, book_id: str, page_id: str) -> Path:
+        return self.book_root(book_id) / "animation_repairs" / _safe_page_id(page_id)
+
+    def _repair_log_path(self, book_id: str, page_id: str, block_id: str) -> Path:
+        return self._repair_logs_dir(book_id, page_id) / f"{_safe_block_id(block_id)}.json"
+
+    def save_repair_log(self, log: RepairLog) -> None:
+        path = self._repair_log_path(log.book_id, log.page_id, log.block_id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _atomic_write_json(path, log.model_dump(mode="json"))
+
+    def load_repair_log(self, book_id: str, page_id: str, block_id: str) -> RepairLog | None:
+        try:
+            data = _read_json(self._repair_log_path(book_id, page_id, block_id))
+            return None if data is None else RepairLog.model_validate(data)
+        except ValueError as exc:
+            logger.warning(f"Failed to load repair log for block {block_id}: {exc}")
+            return None
+
+    def delete_repair_log(self, book_id: str, page_id: str, block_id: str) -> None:
+        self._repair_log_path(book_id, page_id, block_id).unlink(missing_ok=True)
+
+    def _prune_repair_logs(self, page: Page) -> None:
+        directory = self._repair_logs_dir(page.book_id, page.id)
+        if not directory.is_dir():
+            return
+        keep = {
+            block.id
+            for block in page.blocks
+            if block.type == BlockType.ANIMATION and block.status != BlockStatus.READY
+        }
+        try:
+            for path in directory.glob("*.json"):
+                if path.stem not in keep:
+                    path.unlink(missing_ok=True)
+        except OSError:
+            # The page itself is saved; a leftover log is retried on the next save.
+            logger.warning("Could not remove old animation repair logs", exc_info=True)
 
     # ── Log (append-only) ────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 {
-  "fingerprint": "a223a5b88b01a389813d3ff9b3553be16ab1f2883d4fc647ab00f332f754dcac",
+  "fingerprint": "b3e4756c20dc9c20f2dea021cfb5de6843b922ea8abb6e795739d1a61f398ded",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -2438,6 +2438,14 @@
       {
         "path": "/books/{book_id}/pages/{page_id}",
         "name": "get_page",
+        "kind": "http",
+        "methods": [
+          "GET"
+        ]
+      },
+      {
+        "path": "/books/{book_id}/pages/{page_id}/blocks/{block_id}/repair-log",
+        "name": "download_repair_log",
         "kind": "http",
         "methods": [
           "GET"

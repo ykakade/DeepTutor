@@ -28,6 +28,7 @@ from ..models import (
     Page,
     SourceAnchor,
 )
+from ..storage import BookStorage
 from ..streaming import BookStream
 
 logger = logging.getLogger(__name__)
@@ -177,6 +178,8 @@ class BlockContext:
     # exploration sweep instead of re-issuing RAG calls.
     exploration: ExplorationReport | None = None
     stream: BookStream | None = None
+    # The store that holds this book, which for a shared book is not the caller's.
+    storage: BookStorage | None = None
 
     @property
     def primary_kb(self) -> str | None:

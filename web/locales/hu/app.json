@@ -4259,6 +4259,7 @@
   "Failed at": "Hiba időpontja",
   "Finish reason": "Befejezés oka",
   "Copy diagnostics": "Diagnosztika másolása",
+  "Download repair log": "Javítási napló letöltése",
   "Copy failed": "Sikertelen másolás",
   "Adjust repair timeout": "Javítás időkorlátjának beállítása",
   "Previous result": "Előző eredmény",

@@ -4132,6 +4132,7 @@
   "Failed at": "失敗時刻",
   "Finish reason": "終了理由",
   "Copy diagnostics": "診断情報をコピー",
+  "Download repair log": "修復ログをダウンロード",
   "Copy failed": "コピーに失敗しました",
   "Adjust repair timeout": "修正の制限時間を調整",
   "Previous result": "前回の結果",

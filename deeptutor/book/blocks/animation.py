@@ -23,6 +23,7 @@ from deeptutor.services.llm.types import StreamOutcome
 from deeptutor.services.manim_runtime import ManimRuntimeError, require_manim_runtime
 
 from ..models import BlockType, SourceAnchor
+from ..repair_log import RepairLogRecorder
 from ._prompts import get_book_prompt, load_book_prompts
 from .base import (
     ANIMATION_REPAIR_TIMEOUT,
@@ -36,7 +37,11 @@ logger = logging.getLogger(__name__)
 
 
 class _RepairProgress:
-    """Keep counters and the application-authored trigger, never raw repair input."""
+    """Track the run for the page, and the rejected scenes for the repair log.
+
+    :meth:`snapshot` and :meth:`emit` reach every reader of the book, so they hold
+    counters and the application-authored trigger, never raw repair input.
+    """
 
     def __init__(self, ctx: BlockContext) -> None:
         self.ctx = ctx
@@ -48,6 +53,7 @@ class _RepairProgress:
         self.last_emit = 0.0
         self.last_activity: float | None = None
         self.request = 0
+        self.log = RepairLogRecorder()
 
     def start(self, attempt: int, limit: float, trigger: str) -> None:
         # A provider can fail before it starts streaming any response.
@@ -55,6 +61,34 @@ class _RepairProgress:
         self.request = 0
         self.outcome = None
         self.last_activity = None
+
+    def rejected(self, attempt: int, code: str, error: str) -> None:
+        self.log.rejected(attempt, code, error)
+
+    def save_log(self, failure: str) -> dict[str, Any]:
+        """Replace the block's repair log and say whether there is one to download."""
+        storage, page_id, block_id = self.ctx.storage, self.ctx.page.id, self.ctx.block.id
+        if storage is None:
+            return {}
+        try:
+            if not self.log.versions:
+                # Failed before any scene was tried: an older log is not about this run.
+                storage.delete_repair_log(self.ctx.book_id, page_id, block_id)
+                return {}
+            storage.save_repair_log(
+                self.log.build(
+                    book_id=self.ctx.book_id,
+                    page_id=page_id,
+                    block_id=block_id,
+                    failure=failure,
+                    details=self.snapshot(),
+                )
+            )
+        except (OSError, ValueError):
+            # Losing the log must not replace the failure it describes.
+            logger.warning("Could not save the animation repair log", exc_info=True)
+            return {}
+        return {"repair_log": True}
 
     def snapshot(self) -> dict[str, Any]:
         if not self.attempt:
@@ -188,6 +222,8 @@ class AnimationGenerator(BlockGenerator):
             from deeptutor.services.llm.config import get_llm_config
 
             llm_config = get_llm_config()
+            keys = llm_config.api_key
+            progress.log.secrets = tuple([keys] if isinstance(keys, str) else keys or ())
             request_config = MathAnimatorRequestConfig(
                 output_mode="video",
                 quality=quality if quality in ("low", "medium", "high") else "medium",
@@ -224,20 +260,22 @@ class AnimationGenerator(BlockGenerator):
                     "attempt": exc.attempt,
                     "timeout_seconds": exc.timeout_seconds,
                     "trigger": exc.trigger,
+                    **progress.save_log(str(exc)),
                 },
             ) from exc
         except Exception as exc:
             logger.warning(f"AnimationGenerator failed: {exc}", exc_info=True)
-            diagnostics = None
+            diagnostics = progress.save_log(str(exc))
             if progress.attempt:
                 diagnostics = {
+                    **diagnostics,
                     **progress.snapshot(),
                     "failed_at": time.time(),
                     "stage": "code_repair",
                     "cause": generation_error_category(str(exc)),
                 }
             raise GenerationFailure(
-                f"animation generation failed: {exc}", diagnostics=diagnostics
+                f"animation generation failed: {exc}", diagnostics=diagnostics or None
             ) from exc
         finally:
             await progress.emit("finished")

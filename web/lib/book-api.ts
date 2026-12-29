@@ -302,6 +302,12 @@ export const bookApi = {
   exportUrl: (book_id: string) =>
     apiUrl(`${BASE}/books/${encodeURIComponent(book_id)}/export`),
 
+  /** Href for a failed animation's rejected scenes and errors (editors only). */
+  repairLogUrl: (book_id: string, page_id: string, block_id: string) =>
+    apiUrl(
+      `${BASE}/books/${encodeURIComponent(book_id)}/pages/${encodeURIComponent(page_id)}/blocks/${encodeURIComponent(block_id)}/repair-log`,
+    ),
+
   deleteBlock: (
     book_id: string,
     page_id: string,

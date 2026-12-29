@@ -1005,6 +1005,7 @@
   "Model request": "모델 요청 번호",
   "Repairing animation code…": "애니메이션 코드 수정 중…",
   "Copy diagnostics": "진단 정보 복사",
+  "Download repair log": "복구 로그 다운로드",
   "Repair trigger": "수정 사유",
   "Layout check failed": "레이아웃 검사 실패",
   "Repair attempt": "수정 시도",

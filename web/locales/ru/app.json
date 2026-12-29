@@ -4300,6 +4300,7 @@
   "Failed at": "Время сбоя",
   "Finish reason": "Причина завершения",
   "Copy diagnostics": "Копировать диагностику",
+  "Download repair log": "Скачать журнал исправлений",
   "Copy failed": "Не удалось скопировать",
   "Adjust repair timeout": "Изменить время на исправление",
   "Previous result": "Предыдущий результат",

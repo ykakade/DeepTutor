@@ -208,6 +208,7 @@ class BookCompiler:
             rag_enabled=self.options.rag_enabled,
             exploration=exploration,
             stream=stream,
+            storage=self.storage,
         )
 
         sem = asyncio.Semaphore(max(1, self.options.block_concurrency))

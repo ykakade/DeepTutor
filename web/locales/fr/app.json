@@ -5992,6 +5992,7 @@
   "Failed at": "Heure de l’échec",
   "Finish reason": "Motif d’arrêt",
   "Copy diagnostics": "Copier le diagnostic",
+  "Download repair log": "Télécharger le journal de réparation",
   "Copy failed": "Échec de la copie",
   "Adjust repair timeout": "Ajuster le délai de correction",
   "Previous result": "Résultat précédent",

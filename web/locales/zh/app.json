@@ -4280,6 +4280,7 @@
   "Failed at": "失败时间",
   "Finish reason": "结束原因",
   "Copy diagnostics": "复制诊断信息",
+  "Download repair log": "下载修复日志",
   "Copy failed": "复制失败",
   "Adjust repair timeout": "调整修复时限",
   "Previous result": "上次结果",

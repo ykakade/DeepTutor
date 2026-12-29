@@ -185,6 +185,7 @@
     "/api/books/{book_id}/learning-captures",
     "/api/books/{book_id}/learning-captures/{capture_id}",
     "/api/books/{book_id}/pages/{page_id}",
+    "/api/books/{book_id}/pages/{page_id}/blocks/{block_id}/repair-log",
     "/api/books/{book_id}/refresh-fingerprints",
     "/api/books/{book_id}/spine",
     "/api/calendar/automations/{job_id}",
