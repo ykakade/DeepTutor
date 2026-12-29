@@ -210,6 +210,7 @@ const AGENTS = {
   "agent-grok": "grok",
   "agent-antigravity": "antigravity",
   "agent-kimi": "kimi",
+  "agent-qoder": "qoder",
   "agent-opencode": "opencode",
   "agent-mimo": "mimo",
   "agent-hermes": "hermes",

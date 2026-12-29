@@ -40,6 +40,7 @@ class BackendConfig:
     # Model + reasoning effort the agent runs with. Empty = the backend's own
     # default. Set from the /settings page; local option lists can be synced
     # live because models/efforts change over time. CC: --model / --effort;
+    # Qoder: --model / --reasoning-effort;
     # Codex: -m / -c model_reasoning_effort; Hermes remote: request fields.
     model: str = ""
     effort: str = ""
@@ -47,7 +48,7 @@ class BackendConfig:
     # programmatically (be concise, self-contained, don't ask follow-ups).
     # CC: --append-system-prompt. Empty = none.
     system_prompt: str = ""
-    # Claude Code / Grok CLI: --permission-mode. Grok defaults to "dontAsk"
+    # Claude Code / Qoder CLI / Grok CLI: --permission-mode. Grok defaults to "dontAsk"
     # through default_backend_config. Claude's "bypassPermissions" never stalls and
     # lets the agent act autonomously on the user's own machine (the explicit
     # trust model of "connect my local CLI"). Codex ignores this field.
@@ -70,7 +71,7 @@ class BackendConfig:
     # opencode family always streams reasoning over its event bus.
     thinking: bool = True
     # Forward image attachments from the chat turn to the agent (CC image input
-    # / Codex -i / Hermes --image / opencode-family file parts).
+    # / Codex -i / Qoder --attachment / Hermes --image / opencode-family file parts).
     # Off by default — the user opts in per backend. Kimi has no headless image
     # input; OpenClaw and DeepSeek receive opted-in paths as file references.
     forward_images: bool = False

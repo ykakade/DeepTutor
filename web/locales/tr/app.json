@@ -6543,6 +6543,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "Yerel Codex için model, akıl yürütme düzeyi ve çalıştırma parametreleri.",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "Yerel Grok CLI için model, akıl yürütme düzeyi ve izin modu.",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "Yerel Qoder CLI için model, akıl yürütme düzeyi ve izin modu.",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "Yerel Antigravity CLI için model ve çalıştırma parametreleri.",
   "Kimi CLI": "Kimi CLI",

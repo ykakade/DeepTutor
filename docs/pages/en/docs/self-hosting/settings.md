@@ -104,7 +104,7 @@ It can also do the slow jobs: installing a parsing engine or fetching its model 
 
 ## Partners & Agents
 
-Configure the **local agent harnesses you can call on in chat** — Claude Code, Codex, Grok CLI, Antigravity CLI, Kimi CLI, opencode, MiMo Code, Hermes Agent, OpenClaw, and DeepSeek Harness, plus a remote Hermes connection. Each local block reports whether the command exists on this machine, offers model-list sync where supported, and exposes that harness's unattended-run parameters. See [My Agents](/docs/customize/agents/).
+Configure the **local agent harnesses you can call on in chat** — Claude Code, Codex, Grok CLI, Antigravity CLI, Kimi CLI, Qoder CLI, opencode, MiMo Code, Hermes Agent, OpenClaw, and DeepSeek Harness, plus a remote Hermes connection. Each local block reports whether the command exists on this machine, offers model-list sync where supported, and exposes that harness's unattended-run parameters. See [My Agents](/docs/customize/agents/).
 
 ![Partners and agents settings](/screenshots/dev/settings-agents.png)
 

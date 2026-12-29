@@ -94,6 +94,27 @@ export function GrokGlyph({ size = 16, ...props }: GlyphProps) {
   );
 }
 
+// A neutral code glyph for Qoder CLI, for the same reason as Grok's above.
+export function QoderGlyph({ size = 16, ...props }: GlyphProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      <rect x="2" y="3" width="20" height="18" rx="4" />
+      <path d="m9 8-4 4 4 4m6-8 4 4-4 4" />
+    </svg>
+  );
+}
+
 // Gemini's four-point spark, in the brand blue→violet gradient.
 export function GeminiGlyph({ size = 16, ...props }: GlyphProps) {
   const gradientId = useId();
@@ -231,6 +252,7 @@ export function agentGlyph(kind: string | undefined): AgentGlyph | null {
   // Antigravity uses Google's Gemini mark, but Gemini CLI itself is retired.
   if (kind === "antigravity") return GeminiGlyph;
   if (kind === "kimi") return KimiGlyph;
+  if (kind === "qoder") return QoderGlyph;
   if (kind === "opencode") return OpencodeGlyph;
   if (kind === "mimo") return MimoGlyph;
   if (kind === "hermes") return HermesGlyph;
@@ -248,6 +270,7 @@ export function agentKindLabel(kind: string | undefined): string {
   if (kind === "grok") return "Grok CLI";
   if (kind === "antigravity") return "Antigravity CLI";
   if (kind === "kimi") return "Kimi CLI";
+  if (kind === "qoder") return "Qoder CLI";
   if (kind === "opencode") return "opencode";
   if (kind === "mimo") return "MiMo Code";
   if (kind === "hermes") return "Hermes Agent";

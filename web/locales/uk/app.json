@@ -6594,6 +6594,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "Модель, рівень міркування та параметри запуску локального Codex.",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "Модель, рівень міркування та режим дозволів локального Grok CLI.",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "Модель, рівень міркування та режим дозволів локального Qoder CLI.",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "Модель і параметри запуску локального Antigravity CLI.",
   "Kimi CLI": "Kimi CLI",

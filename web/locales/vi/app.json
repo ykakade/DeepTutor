@@ -6557,6 +6557,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "Mô hình, mức độ suy luận và tham số chạy Codex cục bộ.",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "Mô hình, mức độ suy luận và chế độ quyền hạn của Grok CLI cục bộ.",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "Mô hình, mức độ suy luận và chế độ quyền hạn của Qoder CLI cục bộ.",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "Mô hình và tham số chạy Antigravity CLI cục bộ.",
   "Kimi CLI": "Kimi CLI",

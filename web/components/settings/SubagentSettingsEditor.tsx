@@ -66,7 +66,7 @@ const DEFAULTS: Required<
 /**
  * Which knobs each backend kind actually honors — the editor renders from this
  * table instead of per-kind branches. Mirrors what the Python backend reads:
- * e.g. Claude Code / Antigravity / Grok use `permission_mode`, only Codex has its
+ * e.g. Claude Code / Antigravity / Grok / Qoder use `permission_mode`, only Codex has its
  * sandbox family, kimi/hermes/opencode/mimo take the `auto_approve` switch.
  */
 type KindFeatures = {
@@ -126,6 +126,15 @@ const KIND_FEATURES: Record<string, KindFeatures> = {
     autoApprove: true, // --yolo
     thinking: true, // --thinking / --no-thinking
     forwardImages: false, // no headless image input
+  },
+  qoder: {
+    effort: true, // --reasoning-effort
+    systemPrompt: true, // --append-system-prompt
+    permissionMode: true,
+    codexSandbox: false,
+    autoApprove: false,
+    thinking: false,
+    forwardImages: true, // --attachment
   },
   opencode: {
     effort: true, // --variant
@@ -191,6 +200,7 @@ const DISPLAY_NAMES: Record<string, string> = {
   grok: "Grok CLI",
   antigravity: "Antigravity CLI",
   kimi: "Kimi CLI",
+  qoder: "Qoder CLI",
   opencode: "opencode",
   mimo: "MiMo Code",
   hermes: "Hermes Agent",
@@ -511,7 +521,8 @@ export function SubagentSettingsEditor({ kind }: { kind: string }) {
               }
               description={
                 options.available
-                  ? options.version
+                  ? // An installed CLI can still need attention, e.g. a sign-in.
+                    [options.version, options.detail].filter(Boolean).join(" · ")
                   : options.detail ||
                     tr({
                       zh: "未在 PATH 上找到该 CLI。",

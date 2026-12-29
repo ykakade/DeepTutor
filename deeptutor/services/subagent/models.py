@@ -12,6 +12,8 @@ page's "sync" button just re-reads it:
   catalog, then falls back to the terminal picker. Without a successful sync
   we offer version-neutral aliases; the UI also accepts a free-text model.
 * **Kimi CLI** has no model-list surface — free text only.
+* **Qoder CLI** prints the signed-in account's models with ``qodercli
+  --list-models``; a signed-out CLI is reported in ``detail``.
 * **Grok CLI** keeps its account-specific CLI defaults, with free-text model
   and effort overrides (the human-readable ``grok models`` catalog is not parsed).
 * **opencode / MiMo Code** enumerate ``provider/model`` slugs via their own
@@ -45,6 +47,7 @@ from deeptutor.services.subagent.process import (
     not_found_detail,
     probe_version,
     resolve_cli_command,
+    stream_process_lines,
 )
 from deeptutor.services.subagent.registry import get_backend
 
@@ -67,6 +70,10 @@ _ANSI_ESCAPE_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _AGY_SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]*$")
 _AGY_HEADER_SLUGS = frozenset({"model", "models", "id", "slug"})
 _AGY_HEADER_NAMES = frozenset({"name", "display", "display name", "description"})
+
+# Qoder CLI: ``--reasoning-effort`` levels; a model may support only some of them.
+_QODER_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+_QODER_MODEL_RE = re.compile(r"^(?P<name>.+) \((?P<key>[^()]+)\)$")
 
 # opencode family: ``--variant`` — provider-relative reasoning effort.
 _OPENCODE_EFFORTS = ("minimal", "high", "max")
@@ -397,6 +404,89 @@ async def _kimi_options() -> BackendOptions:
     )
 
 
+def _parse_qoder_models(text: str) -> list[ModelOption]:
+    """Parse ``qodercli --list-models``: a ``MODEL`` header, then one model a line.
+
+    A line is ``<display name> (<key>)``, or just the key when both are equal.
+    Qoder cuts a long key and ends it with ``…``. ``--model`` would reject a cut
+    key, so those models are left out and stay reachable as a custom model.
+    """
+    models: dict[str, ModelOption] = {}
+    lines = [_ANSI_ESCAPE_RE.sub("", raw).strip() for raw in text.splitlines()]
+    if "MODEL" not in lines:
+        return []
+    for line in lines[lines.index("MODEL") + 1 :]:
+        match = _QODER_MODEL_RE.match(line)
+        name, key = (match["name"], match["key"]) if match else (line, line)
+        if key and not key.endswith("…"):
+            models.setdefault(
+                key, ModelOption(slug=key, display_name=name, efforts=list(_QODER_EFFORTS))
+            )
+    return list(models.values())
+
+
+_qoder_models_cache: tuple[list[ModelOption], str, float] | None = None
+
+
+async def _list_qoder_models(cli_command: str) -> tuple[list[ModelOption], str]:
+    """Return the account's models, or no models and the reason why."""
+    from deeptutor.services.subagent.qoder import clean_cli_text, describe_failure
+
+    stdout: list[str] = []
+    problem = ""
+
+    async def _collect() -> None:
+        nonlocal problem
+        async for channel, line in stream_process_lines([cli_command, "--list-models"]):
+            if channel == "stdout":
+                stdout.append(line)
+            elif channel == "stderr":
+                problem = clean_cli_text(line) or problem
+
+    try:
+        await asyncio.wait_for(_collect(), timeout=20.0)
+    except (TimeoutError, asyncio.TimeoutError):
+        return [], "qodercli --list-models timed out"
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("failed to enumerate %s models", cli_command, exc_info=True)
+        return [], str(exc)
+    models = _parse_qoder_models("\n".join(stdout))
+    return models, "" if models else describe_failure(problem)
+
+
+async def _qoder_options(*, include_models: bool = True, refresh: bool = False) -> BackendOptions:
+    global _qoder_models_cache
+    from deeptutor.services.subagent.qoder import NOT_FOUND_DETAIL
+
+    backend = get_backend("qoder")
+    ok, version = await _probe("qoder")
+    models: list[ModelOption] = []
+    synced_at = ""
+    detail = "" if ok else not_found_detail(version, NOT_FOUND_DETAIL)
+    if ok and backend and include_models:
+        now = time.monotonic()
+        cached = _qoder_models_cache
+        if not refresh and cached and now - cached[2] < _ANTIGRAVITY_CACHE_TTL_S:
+            models, synced_at = list(cached[0]), cached[1]
+        else:
+            models, detail = await _list_qoder_models(backend.cli_command)
+            if models:
+                synced_at = datetime.now(timezone.utc).isoformat()
+                _qoder_models_cache = (list(models), synced_at, now)
+    return BackendOptions(
+        kind="qoder",
+        display_name="Qoder CLI",
+        available=ok,
+        version=version if ok else "",
+        models=models,
+        efforts=list(_QODER_EFFORTS),
+        allow_custom_model=True,
+        synced_at=synced_at,
+        catalog_source="cli" if models else "none",
+        detail=detail,
+    )
+
+
 async def _grok_options() -> BackendOptions:
     backend = get_backend("grok")
     detected = await backend.detect() if backend else None
@@ -537,6 +627,7 @@ _PROVIDERS: dict[str, Callable[..., Awaitable[BackendOptions]]] = {
     "grok": _grok_options,
     "antigravity": _antigravity_options,
     "kimi": _kimi_options,
+    "qoder": _qoder_options,
     "opencode": _opencode_options,
     "mimo": _mimo_options,
     "hermes": _hermes_options,
@@ -550,8 +641,8 @@ async def list_backend_options(*, include_account_catalogs: bool = True) -> list
     """Synced model/effort options for every backend (the /settings sync source)."""
 
     async def _run(kind: str, provider: Callable[..., Awaitable[BackendOptions]]) -> BackendOptions:
-        if kind == "antigravity" and not include_account_catalogs:
-            return await _antigravity_options(include_models=False)
+        if kind in ("antigravity", "qoder") and not include_account_catalogs:
+            return await provider(include_models=False)
         return await provider()
 
     results = await asyncio.gather(*(_run(k, p) for k, p in _PROVIDERS.items()))
@@ -563,9 +654,9 @@ async def sync_backend_options(kind: str) -> BackendOptions:
 
     Claude Code has no machine-readable catalog, so we actively scrape its
     ``/model`` TUI and cache the result. Codex's cache is maintained by its own
-    CLI (a fresh read suffices), Antigravity re-runs ``agy models``, and the
-    opencode family re-runs ``models --refresh``. The rest have nothing
-    external to refresh.
+    CLI (a fresh read suffices), Antigravity re-runs ``agy models``, Qoder re-runs
+    ``qodercli --list-models``, and the opencode family re-runs
+    ``models --refresh``. The rest have nothing external to refresh.
     """
     if kind == "claude_code":
         from deeptutor.services.subagent.claude_models import sync_claude_models
@@ -574,7 +665,7 @@ async def sync_backend_options(kind: str) -> BackendOptions:
         return await _claude_options()
     if kind == "antigravity":
         return await _antigravity_options(include_models=True, refresh=True)
-    if kind in ("opencode", "mimo"):
+    if kind in ("opencode", "mimo", "qoder"):
         return await _PROVIDERS[kind](refresh=True)
     provider = _PROVIDERS.get(kind, _codex_options)
     return await provider()

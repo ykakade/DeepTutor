@@ -93,7 +93,7 @@ MCP 服务**不再**在这里：每个账号都从个性化的 MCP 服务商店�
 
 ## 伙伴与智能体
 
-配置**你能在聊天里调用的本地 agent harness**——Claude Code、Codex、Grok CLI、Antigravity CLI、Kimi CLI、opencode、MiMo Code、Hermes Agent、OpenClaw 与 DeepSeek Harness，也支持远程 Hermes 连接。各本地配置块会显示本机是否找到命令，支持时可同步模型列表，并暴露各 harness 的无人值守运行参数。详见[我的智能体](/zh-cn/docs/customize/agents/)。
+配置**你能在聊天里调用的本地 agent harness**——Claude Code、Codex、Grok CLI、Antigravity CLI、Kimi CLI、Qoder CLI、opencode、MiMo Code、Hermes Agent、OpenClaw 与 DeepSeek Harness，也支持远程 Hermes 连接。各本地配置块会显示本机是否找到命令，支持时可同步模型列表，并暴露各 harness 的无人值守运行参数。详见[我的智能体](/zh-cn/docs/customize/agents/)。
 
 ![伙伴与智能体设置](/screenshots/dev/settings-agents.png)
 

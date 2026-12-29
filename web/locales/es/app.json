@@ -18,6 +18,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "Modelo, esfuerzo de razonamiento y parámetros de ejecución para Codex local.",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "Modelo, esfuerzo de razonamiento y modo de permisos para Grok CLI local.",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "Modelo, esfuerzo de razonamiento y modo de permisos para Qoder CLI local.",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "Modelo y parámetros de ejecución para Antigravity CLI local.",
   "Kimi CLI": "Kimi CLI",

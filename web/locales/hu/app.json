@@ -50,6 +50,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "Modell, gondolkodási erőfeszítés és futási paraméterek a helyi Codexhez.",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "Modell, gondolkodási erőfeszítés és engedélyezési mód a helyi Grok CLI-hez.",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "Modell, gondolkodási erőfeszítés és engedélyezési mód a helyi Qoder CLI-hez.",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "Modell és futási paraméterek a helyi Antigravity CLI-hez.",
   "Kimi CLI": "Kimi CLI",

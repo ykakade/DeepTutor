@@ -8,6 +8,7 @@ const readWebFile = (...parts: string[]) =>
 
 const HARNESSES = [
   { kind: "grok", route: "grok", label: "Grok CLI" },
+  { kind: "qoder", route: "qoder", label: "Qoder CLI" },
   { kind: "hermes", route: "hermes", label: "Hermes Agent" },
   { kind: "openclaw", route: "openclaw", label: "OpenClaw" },
   {

@@ -41,7 +41,7 @@ quadrant: how-to
 
 **连接的智能体**（connected agent）是 DeepTutor 能实时对话的真实智能体。点击 **Connect agent**，从下面三种里选一个：
 
-- 本机的一个 agent harness——**Claude Code**、**Codex**、**Grok CLI**、**Antigravity CLI**、**Kimi CLI**、**opencode**、**MiMo Code**、**Hermes Agent**、**OpenClaw**、**DeepSeek Harness** 或已配置的 **ACP** 智能体，
+- 本机的一个 agent harness——**Claude Code**、**Codex**、**Grok CLI**、**Antigravity CLI**、**Kimi CLI**、**Qoder CLI**、**opencode**、**MiMo Code**、**Hermes Agent**、**OpenClaw**、**DeepSeek Harness** 或已配置的 **ACP** 智能体，
 - 一个已配置的**远程 Hermes 网关**（Hermes Agent (remote)），或
 - 你的某个**伙伴**（Partner）。
 
@@ -79,7 +79,7 @@ quadrant: how-to
 | | 连接的智能体 | 导入的对话 |
 | --- | --- | --- |
 | **是什么** | DeepTutor 实时运行并对话的活智能体 | 作为命名智能体引入的只读历史 |
-| **来源** | 十种具名本地 harness（Claude Code / Codex / Grok / Antigravity / Kimi / opencode / MiMo / Hermes / OpenClaw / DeepSeek Harness）、已配置的 ACP 智能体、远程 Hermes 或伙伴 | 过去的 Claude Code / Codex 会话，或 ChatGPT 导出 |
+| **来源** | 十一种具名本地 harness（Claude Code / Codex / Grok / Antigravity / Kimi / Qoder / opencode / MiMo / Hermes / OpenClaw / DeepSeek Harness）、已配置的 ACP 智能体、远程 Hermes 或伙伴 | 过去的 Claude Code / Codex 会话，或 ChatGPT 导出 |
 | **在聊天里** | 用 Agent 胶囊或 `@` 选择；运行实时流式，选择会持续 | 用 `+` → My Agents 引用，或打开续聊 |
 | **新鲜度** | 实时，每次咨询都是 | 快照；用 **Refresh** 重新同步所选日期或项目 |
 

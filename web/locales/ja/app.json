@@ -6558,6 +6558,8 @@
   "Model, reasoning effort, and run params for the local Codex.": "ローカルの Codex のモデル、推論の強度、実行パラメーター。",
   "Grok CLI": "Grok CLI",
   "Model, reasoning effort, and permission mode for the local Grok CLI.": "ローカルの Grok CLI のモデル、推論の強度、権限モード。",
+  "Qoder CLI": "Qoder CLI",
+  "Model, reasoning effort, and permission mode for the local Qoder CLI.": "ローカルの Qoder CLI のモデル、推論の強度、権限モード。",
   "Antigravity CLI": "Antigravity CLI",
   "Model and run params for the local Antigravity CLI.": "ローカルの Antigravity CLI のモデルと実行パラメーター。",
   "Kimi CLI": "Kimi CLI",

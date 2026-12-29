@@ -41,7 +41,7 @@ For a course project, you might keep lecture files in Resources, consult a codin
 
 A **connected agent** is a real agent DeepTutor can talk to in real time. Press **Connect agent** and pick one of:
 
-- an agent harness on this machine — **Claude Code**, **Codex**, **Grok CLI**, **Antigravity CLI**, **Kimi CLI**, **opencode**, **MiMo Code**, **Hermes Agent**, **OpenClaw**, **DeepSeek Harness**, or a configured **ACP** agent,
+- an agent harness on this machine — **Claude Code**, **Codex**, **Grok CLI**, **Antigravity CLI**, **Kimi CLI**, **Qoder CLI**, **opencode**, **MiMo Code**, **Hermes Agent**, **OpenClaw**, **DeepSeek Harness**, or a configured **ACP** agent,
 - a configured **remote Hermes gateway** (**Hermes Agent (remote)**), or
 - one of your **Partners**.
 
@@ -79,7 +79,7 @@ Imported agents show their source, conversation count, and last sync time. From 
 | | Connected agents | Imported conversations |
 | --- | --- | --- |
 | **What it is** | A live agent DeepTutor runs and talks to | A read-only history brought in as a named agent |
-| **Source** | Ten named local harnesses (Claude Code / Codex / Grok / Antigravity / Kimi / opencode / MiMo / Hermes / OpenClaw / DeepSeek Harness), a configured ACP agent, remote Hermes, or a Partner | Past Claude Code / Codex sessions, or a ChatGPT export |
+| **Source** | Eleven named local harnesses (Claude Code / Codex / Grok / Antigravity / Kimi / Qoder / opencode / MiMo / Hermes / OpenClaw / DeepSeek Harness), a configured ACP agent, remote Hermes, or a Partner | Past Claude Code / Codex sessions, or a ChatGPT export |
 | **In chat** | Select via the Agent chip or `@`; runs stream live and the selection persists | Reference via `+` → My Agents, or open to continue |
 | **Freshness** | Real-time, every consult | Snapshot; **Refresh** re-syncs selected dates or projects |
 

@@ -42,6 +42,7 @@ import {
   MimoGlyph,
   OpenClawGlyph,
   OpencodeGlyph,
+  QoderGlyph,
 } from "@/components/agents/agent-icons";
 import type { ServiceName } from "@/features/settings/store/SettingsStore";
 import type { SettingsAccess } from "@/features/settings/navigation/settings-access";
@@ -318,6 +319,15 @@ const AGENT_CHILDREN: SettingsLeaf[] = [
     adminOnly: true,
   },
   {
+    key: "agent-qoder",
+    href: "/settings#agent-qoder",
+    label: "Qoder CLI",
+    blurb: "Model, reasoning effort, and permission mode for the local Qoder CLI.",
+    icon: QoderGlyph as unknown as LucideIcon,
+    tile: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    adminOnly: true,
+  },
+  {
     key: "agent-opencode",
     href: "/settings#agent-opencode",
     label: "opencode",
@@ -539,6 +549,7 @@ const STORAGE_PATHS: Record<string, string> = {
   "agent-grok": "data/user/settings/subagent.json",
   "agent-antigravity": "data/user/settings/subagent.json",
   "agent-kimi": "data/user/settings/subagent.json",
+  "agent-qoder": "data/user/settings/subagent.json",
   "agent-opencode": "data/user/settings/subagent.json",
   "agent-mimo": "data/user/settings/subagent.json",
 };

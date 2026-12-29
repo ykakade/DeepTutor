@@ -942,6 +942,7 @@ async def test_detect_all_excludes_partner_backend() -> None:
         "grok",
         "antigravity",
         "kimi",
+        "qoder",
         "opencode",
         "mimo",
         "hermes",
