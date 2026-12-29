@@ -1243,6 +1243,157 @@ def test_repeated_move_preserves_sibling(
     assert sorted(p.name for p in (raw / "dest").iterdir()) == [source]
 
 
+def _skip_unless_distinct(raw: Path, stored: str, sibling: str) -> None:
+    names = {path.name for path in raw.iterdir()}
+    if not {stored, sibling} <= names:
+        pytest.skip("Requires a volume that stores both names")
+
+
+# Each stored name is one an upload keeps, and each sibling is what the folder
+# sanitizer would turn it into.
+_SANITIZER_TWINS = [
+    pytest.param(" a.md", "a.md", id="leading-space"),
+    pytest.param(".a.md", "a.md", id="leading-dot"),
+    pytest.param("n" * 130 + ".md", "n" * 128, id="longer-than-128"),
+]
+
+
+@pytest.mark.parametrize("kind", ["file", "folder"])
+@pytest.mark.parametrize(("stored", "sibling"), _SANITIZER_TWINS)
+def test_move_uses_the_stored_source_name(
+    tmp_path: Path, monkeypatch, kind: str, stored: str, sibling: str
+) -> None:
+    client, raw = _unicode_twin_client(tmp_path, monkeypatch)
+    raw.mkdir(parents=True)
+    inner = "" if kind == "file" else "/doc.md"
+    for name, data in ((stored, b"selected"), (sibling, b"sibling")):
+        path = raw / f"{name}{inner}"
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(data)
+    _skip_unless_distinct(raw, stored, sibling)
+    metadata = raw.parent / "metadata.json"
+    metadata.write_text(
+        json.dumps({"file_hashes": {f"{stored}{inner}": "one", f"{sibling}{inner}": "two"}}),
+        encoding="utf-8",
+    )
+    url = "/api/knowledge-bases/course/files"
+    body = {"source": stored, "dest_folder": "dest"}
+
+    first = client.post(f"{url}/move", json=body)
+    retry = client.post(f"{url}/move", json=body)
+
+    assert first.status_code == 200
+    assert first.json()["path"] == f"dest/{stored}"
+    # The stored name is gone, so a repeat must not fall back to the sibling.
+    assert retry.status_code == 404
+    assert (raw / "dest" / f"{stored}{inner}").read_bytes() == b"selected"
+    assert (raw / f"{sibling}{inner}").read_bytes() == b"sibling"
+    assert [path.name for path in (raw / "dest").iterdir()] == [stored]
+    assert json.loads(metadata.read_text(encoding="utf-8"))["file_hashes"] == {
+        f"dest/{stored}{inner}": "one",
+        f"{sibling}{inner}": "two",
+    }
+
+
+def test_move_with_missing_source_leaves_the_sibling(tmp_path: Path, monkeypatch) -> None:
+    client, raw = _unicode_twin_client(tmp_path, monkeypatch)
+    raw.mkdir(parents=True)
+    (raw / "a.md").write_bytes(b"sibling")
+
+    response = client.post(
+        "/api/knowledge-bases/course/files/move", json={"source": " a.md", "dest_folder": "dest"}
+    )
+
+    assert response.status_code == 404
+    assert (raw / "a.md").read_bytes() == b"sibling"
+    assert not (raw / "dest").exists()
+    assert not (raw.parent / ".pending-raw-move.json").exists()
+
+
+def test_interrupted_move_resumes_the_stored_source_name(tmp_path: Path, monkeypatch) -> None:
+    kb_dir = tmp_path / "kb"
+    raw = kb_dir / "raw"
+    raw.mkdir(parents=True)
+    (raw / " a.md").write_bytes(b"selected")
+    (raw / "a.md").write_bytes(b"sibling")
+    metadata = kb_dir / "metadata.json"
+    metadata.write_text(
+        json.dumps({"file_hashes": {" a.md": "one", "a.md": "two"}}), encoding="utf-8"
+    )
+    journal = kb_dir / ".pending-raw-move.json"
+
+    def fail(*_args):
+        raise RuntimeError("interrupted")
+
+    payload = knowledge_router.MoveFilePayload(source=" a.md", dest_folder="dest")
+    with monkeypatch.context() as patch:
+        patch.setattr(knowledge_router, "relocate_raw_document_metadata", fail)
+        with pytest.raises(RuntimeError, match="interrupted"):
+            knowledge_router._move_indexed_kb_file(kb_dir, payload)
+    assert journal.exists()
+
+    # The sibling is a different document, so it cannot finish this move.
+    other = knowledge_router.MoveFilePayload(source="a.md", dest_folder="dest")
+    with pytest.raises(HTTPException) as exc:
+        knowledge_router._move_indexed_kb_file(kb_dir, other)
+    assert exc.value.status_code == 409
+
+    assert knowledge_router._move_indexed_kb_file(kb_dir, payload)["path"] == "dest/ a.md"
+    assert not journal.exists()
+    assert (raw / "dest" / " a.md").read_bytes() == b"selected"
+    assert (raw / "a.md").read_bytes() == b"sibling"
+    assert json.loads(metadata.read_text(encoding="utf-8"))["file_hashes"] == {
+        "dest/ a.md": "one",
+        "a.md": "two",
+    }
+
+
+@pytest.mark.parametrize(
+    ("source", "status"),
+    [
+        ("", 400),
+        ("/", 400),
+        ("./", 400),
+        ("../outside.md", 400),
+        ("folder/../../outside.md", 400),
+        ("..\\outside.md", 400),
+        ("bad\x00name.md", 400),
+        ("/outside.md", 404),
+        ("x" * 300 + ".md", 404),
+    ],
+)
+def test_move_rejects_unsafe_or_unusable_source(
+    tmp_path: Path, monkeypatch, source: str, status: int
+) -> None:
+    client, raw = _unicode_twin_client(tmp_path, monkeypatch)
+    raw.mkdir(parents=True)
+    outside = raw.parent / "outside.md"
+    outside.write_bytes(b"outside")
+
+    response = client.post(
+        "/api/knowledge-bases/course/files/move", json={"source": source, "dest_folder": "dest"}
+    )
+
+    assert response.status_code == status
+    assert outside.read_bytes() == b"outside"
+    assert list(raw.iterdir()) == []
+
+
+def test_move_accepts_redundant_separators_in_source(tmp_path: Path, monkeypatch) -> None:
+    client, raw = _unicode_twin_client(tmp_path, monkeypatch)
+    (raw / "Unit").mkdir(parents=True)
+    (raw / "Unit" / "a.md").write_bytes(b"data")
+
+    response = client.post(
+        "/api/knowledge-bases/course/files/move",
+        json={"source": "/Unit//./a.md", "dest_folder": ""},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["path"] == "a.md"
+    assert (raw / "a.md").read_bytes() == b"data"
+
+
 def test_rollback_does_not_remove_other_process_upload(tmp_path: Path) -> None:
     import multiprocessing
 

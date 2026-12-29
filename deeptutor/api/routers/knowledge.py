@@ -901,6 +901,20 @@ def _sanitize_rel_subdir(rel_path: str | None) -> str:
         raise HTTPException(status_code=400, detail="Invalid folder path") from exc
 
 
+def _stored_rel_path(rel_path: str) -> str:
+    """Return the relative path of an existing entry, with its names unchanged.
+
+    ``_sanitize_rel_subdir`` makes names for new folders, so it trims spaces
+    and dots and shortens long names. Uploads keep such names, and a lookup
+    that changes them can select a different document. Only separators and
+    ``.`` segments are normalised here. ``..`` and NUL raise 400.
+    """
+    segments = [seg for seg in rel_path.replace("\\", "/").split("/") if seg not in ("", ".")]
+    if ".." in segments or "\0" in rel_path:
+        raise HTTPException(status_code=400, detail="Invalid source path")
+    return "/".join(segments)
+
+
 def _safe_join_raw(raw_dir: Path, rel_path: str) -> Path:
     """Resolve ``rel_path`` under ``raw_dir``, rejecting traversal."""
     target = (raw_dir / rel_path).resolve()
@@ -4077,7 +4091,7 @@ def _move_indexed_kb_file(kb_dir: Path, payload: MoveFilePayload):
 
     raw_dir = kb_dir / "raw"
 
-    source_rel = _sanitize_rel_subdir(payload.source)
+    source_rel = _stored_rel_path(payload.source)
     if not source_rel:
         raise HTTPException(status_code=400, detail="Source path is required")
     requested_dest = _sanitize_rel_subdir(payload.dest_folder)
@@ -4101,17 +4115,21 @@ def _move_indexed_kb_file(kb_dir: Path, payload: MoveFilePayload):
         # retry must not pick a sibling that differs only in Unicode form.
         dest_folder = _existing_rel_path(raw_dir, requested_dest)
     src = _safe_join_raw(raw_dir, source_rel)
-    if pending is None and src.exists():
+    # ``os.path.exists`` is also false for a name too long for the filesystem.
+    src_exists = os.path.exists(src)
+    if pending is None:
+        if not src_exists:
+            raise HTTPException(status_code=404, detail="Source not found")
         _existing_rel_path(raw_dir, source_rel, exact=True)
 
     dest_dir = _safe_join_raw(raw_dir, dest_folder) if dest_folder else raw_dir.resolve()
     dest = dest_dir / src.name
 
     if dest.resolve() == src.resolve():
-        if not src.exists():
+        if not src_exists:
             raise HTTPException(status_code=404, detail="Source not found")
         return {"status": "ok", "path": source_rel}
-    if src.is_dir() and dest_dir.resolve().is_relative_to(src.resolve()):
+    if src_exists and src.is_dir() and dest_dir.resolve().is_relative_to(src.resolve()):
         raise HTTPException(status_code=400, detail="Cannot move a folder into itself")
     new_rel = dest.relative_to(raw_dir.resolve()).as_posix()
     if pending is not None and (
@@ -4120,7 +4138,7 @@ def _move_indexed_kb_file(kb_dir: Path, payload: MoveFilePayload):
         or ("request" in pending and pending["request"] != request)
     ):
         raise HTTPException(status_code=409, detail="Retry the unfinished file move first")
-    if src.exists():
+    if src_exists:
         if dest.exists():
             raise HTTPException(status_code=409, detail="Destination already exists")
         dest_dir.mkdir(parents=True, exist_ok=True)
@@ -4132,7 +4150,7 @@ def _move_indexed_kb_file(kb_dir: Path, payload: MoveFilePayload):
                 journal, {"source": source_rel, "destination": new_rel, "request": request}
             )
         shutil.move(str(src), str(dest))
-    elif pending is None or not dest.exists():
+    elif not dest.exists():
         raise HTTPException(status_code=404, detail="Source not found")
 
     # Each index rewrite maps old to new and can be resumed after a partial write.
