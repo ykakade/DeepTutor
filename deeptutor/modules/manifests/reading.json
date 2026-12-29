@@ -135,6 +135,17 @@
       "order": 775
     },
     {
+      "reference": "deeptutor.api.routers.voice:ws_router",
+      "options": {
+        "prefix": "/ws",
+        "tags": [
+          "voice"
+        ]
+      },
+      "auth": "public",
+      "order": 776
+    },
+    {
       "reference": "deeptutor.api.routers.video_learning:router",
       "options": {
         "prefix": "/api/video-learning",

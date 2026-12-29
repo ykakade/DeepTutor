@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+from collections.abc import AsyncGenerator, AsyncIterator
 import json
 import logging
 import math
@@ -20,10 +21,12 @@ from typing import Any
 import httpx
 
 from deeptutor.services.azure_openai import azure_openai_url
+from deeptutor.services.voice.adapters.vllm_realtime import stream_vllm_transcript
 from deeptutor.services.voice.base import (
     BaseSTTAdapter,
     BaseTTSAdapter,
     TranscriptCue,
+    TranscriptUpdate,
     VoiceProviderError,
     VoiceProviderHTTPError,
     build_auth_headers,
@@ -319,6 +322,14 @@ class OpenAICompatSTTAdapter(BaseSTTAdapter):
     Multipart ``file`` upload by default; OpenRouter uses a base64-JSON body
     (``request_style == "base64_json"``) sharing the same path.
     """
+
+    def stream_transcript(
+        self, audio: AsyncIterator[bytes], config: STTConfig
+    ) -> AsyncGenerator[TranscriptUpdate, None] | None:
+        # Hosted APIs behind this adapter speak other live protocols or none.
+        if config.provider_name in {"vllm", "custom"} and "realtime" in config.model.lower():
+            return stream_vllm_transcript(audio, config)
+        return None
 
     async def transcribe(
         self,

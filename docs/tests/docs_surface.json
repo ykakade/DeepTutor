@@ -804,6 +804,7 @@
     "/ws/partners/{partner_id}",
     "/ws/questions/generate",
     "/ws/questions/judge",
-    "/ws/questions/mimic"
+    "/ws/questions/mimic",
+    "/ws/voice/stt"
   ]
 }

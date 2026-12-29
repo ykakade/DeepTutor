@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import AsyncGenerator, AsyncIterator
+from contextlib import aclosing
 import json
 from pathlib import Path
 import re
@@ -16,13 +18,16 @@ import httpx
 
 from deeptutor.services.voice.audio import FFMPEG_STT_INSTALL_HINT
 from deeptutor.services.voice.base import (
+    DICTATION_SAMPLE_RATE,
     BaseSTTAdapter,
     BaseTTSAdapter,
+    TranscriptUpdate,
     VoiceProviderError,
     VoiceProviderHTTPError,
     VoiceProviderTimeout,
     build_auth_headers,
     join_audio_path,
+    sending,
 )
 from deeptutor.services.voice.config import STTConfig, TTSConfig
 from deeptutor.services.voice.options import is_qwen_audio_tts
@@ -285,6 +290,47 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
             raise VoiceProviderError(f"DashScope STT request error: {exc}") from exc
 
+    def stream_transcript(
+        self, audio: AsyncIterator[bytes], config: STTConfig
+    ) -> AsyncGenerator[TranscriptUpdate, None] | None:
+        if "realtime" not in config.model or "-8k-" in config.model:
+            return None
+        return self._stream(audio, config)
+
+    async def _stream(
+        self, audio: AsyncIterator[bytes], config: STTConfig
+    ) -> AsyncGenerator[TranscriptUpdate, None]:
+        if not config.api_key:
+            raise VoiceProviderError("No API key configured for DashScope STT.")
+        # The speaker decides how long this lasts, so only connecting and the
+        # wait for the task to start are timed here.
+        timeout = aiohttp.ClientTimeout(total=None, sock_connect=config.request_timeout)
+        task_id = uuid.uuid4().hex
+        try:
+            async with aiohttp.ClientSession(timeout=timeout, trust_env=True) as session:
+                async with session.ws_connect(
+                    self._websocket_url(config.base_url),
+                    headers={
+                        "Authorization": f"Bearer {config.api_key}",
+                        **(config.extra_headers or {}),
+                    },
+                    heartbeat=30,
+                ) as websocket:
+                    await websocket.send_str(
+                        self._json(self._start_payload(config, task_id, audio_format="pcm"))
+                    )
+                    async with asyncio.timeout(config.request_timeout):
+                        self._require_started(await websocket.receive(), task_id)
+                    async with (
+                        sending(self._send_audio(websocket, audio, task_id)),
+                        aclosing(self._read_updates(websocket, task_id)) as updates,
+                    ):
+                        async for update in updates:
+                            yield update
+        except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
+            detail = str(exc) or exc.__class__.__name__
+            raise VoiceProviderError(f"DashScope STT request error: {detail}") from exc
+
     async def _prepare_wav(self, audio: bytes, filename: str, content_type: str) -> bytes:
         source_suffix = self._audio_suffix(filename, content_type)
         if self._is_canonical_wav(audio):
@@ -367,7 +413,11 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
 
     @staticmethod
     def _start_payload(
-        config: STTConfig, task_id: str, *, sample_rate: int = 16000
+        config: STTConfig,
+        task_id: str,
+        *,
+        sample_rate: int = DICTATION_SAMPLE_RATE,
+        audio_format: str = "wav",
     ) -> dict[str, Any]:
         return {
             "header": {
@@ -382,7 +432,7 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
                 "function": "recognition",
                 "input": {},
                 "parameters": {
-                    "format": "wav",
+                    "format": audio_format,
                     "sample_rate": sample_rate,
                     **({"language_hints": [config.language]} if config.language else {}),
                 },
@@ -401,19 +451,19 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
         started = await websocket.receive()
         self._require_started(started, task_id)
 
+        async def chunks() -> AsyncGenerator[bytes, None]:
+            for offset in range(0, len(audio), 12800):
+                yield audio[offset : offset + 12800]
+
         # Results arrive while the recording is still being sent. Reading them
         # only afterwards would stall a long one once the buffers are full.
-        sender = asyncio.create_task(self._send_audio(websocket, audio, task_id))
-        try:
+        async with sending(self._send_audio(websocket, chunks(), task_id)):
             transcript = await self._read_transcript(websocket, task_id)
-            await sender
-        finally:
-            sender.cancel()
         return transcript
 
-    async def _send_audio(self, websocket: Any, audio: bytes, task_id: str) -> None:
-        for offset in range(0, len(audio), 12800):
-            await websocket.send_bytes(audio[offset : offset + 12800])
+    async def _send_audio(self, websocket: Any, audio: AsyncIterator[bytes], task_id: str) -> None:
+        async for chunk in audio:
+            await websocket.send_bytes(chunk)
         await websocket.send_str(
             self._json(
                 {
@@ -428,6 +478,15 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
         )
 
     async def _read_transcript(self, websocket: Any, task_id: str) -> str:
+        transcript = ""
+        async with aclosing(self._read_updates(websocket, task_id)) as updates:
+            async for update in updates:
+                transcript = update.text
+        return transcript
+
+    async def _read_updates(
+        self, websocket: Any, task_id: str
+    ) -> AsyncGenerator[TranscriptUpdate, None]:
         texts: list[str] = []
         draft = ""
         while True:
@@ -452,13 +511,14 @@ class DashScopeSTTAdapter(BaseSTTAdapter):
                 draft = "".join(self._sentence_texts(output, final=False)) or (
                     "" if final else draft
                 )
+                yield TranscriptUpdate("".join([*texts, draft]).strip())
             elif event == "task-failed":
                 code = header.get("error_code") or "unknown"
                 detail = header.get("error_message") or "no detail provided"
                 raise VoiceProviderError(f"DashScope STT failed ({code}): {detail}")
             elif event == "task-finished":
                 break
-        return "".join([*texts, draft]).strip()
+        yield TranscriptUpdate("".join([*texts, draft]).strip(), final=True)
 
     @staticmethod
     def _sentence_texts(output: Any, *, final: bool = True) -> list[str]:

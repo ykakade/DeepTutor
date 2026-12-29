@@ -50,6 +50,24 @@ Preserve distinct authentication, region/model, permission, rate-limit, timeout
 and audio-download errors without exposing credential-bearing responses.
 Retain cancellation and configured timeouts rather than adding unbounded retries.
 
+## Live dictation
+
+The chat microphone shows words while the learner is still speaking when the
+active STT model can stream:
+
+- **Aliyun DashScope:** the 16 kHz `*-realtime-*` recognition models.
+- **vLLM / Local** and **OpenAI Compatible:** models with `realtime` in their
+  name, over [vLLM's Realtime API](https://docs.vllm.ai/en/latest/serving/online_serving/speech_to_text.html)
+  at `{base URL}/realtime`. The audio stays on the machine running that server.
+
+The browser sends 16 kHz mono PCM over `/ws/voice/stt` and keeps its normal
+recording as well. Every other model, and any live connection that fails, uses
+that recording through `POST /api/voice/stt`. The preview is shown under the
+message; the message itself changes once, after the learner stops.
+
+To add a provider, override `BaseSTTAdapter.stream_transcript`. Each
+`TranscriptUpdate` carries the whole transcript so far.
+
 ## Reading elementary math in Chinese
 
 Enable **Math speak** and select Chinese as the TTS model's language to hear

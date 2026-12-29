@@ -1,5 +1,5 @@
 {
-  "fingerprint": "a223a5b88b01a389813d3ff9b3553be16ab1f2883d4fc647ab00f332f754dcac",
+  "fingerprint": "5e33cfc3fc84ebd6ccf81d321a7945bb7816175f0b57379696df36d067111921",
   "routers": {
     "deeptutor.api.routers.auth:router": [
       {
@@ -5506,6 +5506,14 @@
         "methods": [
           "POST"
         ]
+      }
+    ],
+    "deeptutor.api.routers.voice:ws_router": [
+      {
+        "path": "/voice/stt",
+        "name": "live_speech_to_text",
+        "kind": "websocket",
+        "methods": []
       }
     ],
     "deeptutor.api.routers.video_learning:router": [

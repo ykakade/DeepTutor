@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator, Coroutine
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import logging
 import re
+from typing import Any
 
 import httpx
 
@@ -22,6 +24,7 @@ from deeptutor.services.voice.speech_text import verbalize_latex_for_speech
 logger = logging.getLogger(__name__)
 
 PLAYBACK_SAMPLE_RATE = 24000
+DICTATION_SAMPLE_RATE = 16000
 
 
 class VoiceProviderError(RuntimeError):
@@ -108,8 +111,30 @@ class TranscriptCue:
     timed: bool = True
 
 
+@dataclass(frozen=True, slots=True)
+class TranscriptUpdate:
+    """The whole transcript of a live recording as understood so far.
+
+    Recognisers revise earlier words as they hear more, so ``text`` replaces
+    the previous update instead of extending it.
+    """
+
+    text: str
+    final: bool = False
+
+
 class BaseSTTAdapter(ABC):
     """Abstract speech-to-text adapter."""
+
+    def stream_transcript(
+        self, audio: AsyncIterator[bytes], config: STTConfig
+    ) -> AsyncGenerator[TranscriptUpdate, None] | None:
+        """Transcribe mono PCM16LE at ``DICTATION_SAMPLE_RATE`` while it is recorded.
+
+        ``audio`` ends when the speaker stops; the last update is then final.
+        ``None`` means the selected model only transcribes complete files.
+        """
+        return None
 
     @abstractmethod
     async def transcribe(
@@ -140,6 +165,18 @@ class BaseSTTAdapter(ABC):
         text = await self.transcribe(audio, config, filename=filename, content_type=content_type)
         cleaned = (text or "").strip()
         return [TranscriptCue(0.0, 0.0, cleaned, timed=False)] if cleaned else []
+
+
+@asynccontextmanager
+async def sending(audio: Coroutine[Any, Any, None]) -> AsyncGenerator[None, None]:
+    """Send a recording in the background while its transcript is being read."""
+    sender = asyncio.create_task(audio)
+    try:
+        yield
+        await sender
+    finally:
+        sender.cancel()
+        await asyncio.gather(sender, return_exceptions=True)
 
 
 def build_auth_headers(auth_style: str, api_key: str) -> dict[str, str]:
@@ -264,12 +301,14 @@ def strip_markdown_for_speech(
 
 __all__ = [
     "TranscriptCue",
+    "TranscriptUpdate",
     "VoiceProviderError",
     "VoiceProviderHTTPError",
     "VoiceProviderTimeout",
     "synthesize_with_timeout",
     "BaseTTSAdapter",
     "BaseSTTAdapter",
+    "sending",
     "build_auth_headers",
     "join_audio_path",
     "normalize_stt_content_type",

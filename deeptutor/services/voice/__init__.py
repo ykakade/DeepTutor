@@ -8,13 +8,14 @@ Settings catalog UI.
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
 from typing import Any
 
 from deeptutor.services.voice.adapters import get_stt_adapter, get_tts_adapter
 from deeptutor.services.voice.base import (
     BaseTTSAdapter,
     TranscriptCue,
+    TranscriptUpdate,
     VoiceProviderError,
     strip_markdown_for_speech,
 )
@@ -155,6 +156,21 @@ async def transcribe_audio(
     return await adapter.transcribe(audio, config, filename=filename, content_type=content_type)
 
 
+def stream_transcription(
+    audio: AsyncIterator[bytes],
+    *,
+    catalog: dict[str, Any] | None = None,
+    language: str | None = None,
+) -> AsyncGenerator[TranscriptUpdate, None] | None:
+    """Transcribe live PCM with the active STT selection, if it can stream."""
+    from deeptutor.services.config.provider_runtime import resolve_stt_runtime_config
+
+    config = resolve_stt_runtime_config(catalog=catalog)
+    if language:
+        config.language = language
+    return get_stt_adapter(config.adapter).stream_transcript(audio, config)
+
+
 async def transcribe_audio_cues(
     audio: bytes,
     *,
@@ -181,11 +197,13 @@ async def transcribe_audio_cues(
 
 __all__ = [
     "TranscriptCue",
+    "TranscriptUpdate",
     "VoiceProviderError",
     "TTSConfig",
     "STTConfig",
     "synthesize_speech",
     "synthesize_for_playback",
+    "stream_transcription",
     "transcribe_audio",
     "transcribe_audio_cues",
     "strip_markdown_for_speech",

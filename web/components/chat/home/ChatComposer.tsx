@@ -1734,6 +1734,19 @@ export default memo(function ChatComposer({
             </div>
           )}
 
+          {recorder.partial && (
+            // Reversed so a long dictation stays scrolled to its latest words.
+            <div className="flex max-h-24 flex-col-reverse overflow-y-auto px-4 pb-2">
+              <p
+                role="status"
+                dir="auto"
+                className="break-words text-sm italic text-[var(--muted-foreground)]"
+              >
+                {recorder.partial}
+              </p>
+            </div>
+          )}
+
           {recorder.error && (
             <div role="alert" className="px-4 pb-2 text-[11px] text-red-600">
               {recorder.error}

@@ -104,6 +104,7 @@ WS /ws/knowledge-bases/{kb_name}/progress
 WS /ws/mastery-paths
 WS /ws/partners/{partner_id}
 WS /ws/partner-groups/{group_id}
+WS /ws/voice/stt
 ```
 
 The legacy `/api/v1/chat`, `/api/v1/ws`, and feature-specific API-prefixed sockets are removed. The list above is the complete canonical WebSocket namespace; `/ws` handles all turn capabilities, replay, cancellation, regeneration, and `ask_user` replies.
@@ -983,6 +984,12 @@ Generated from `deeptutor/modules/manifests/*.json` and `deeptutor/api/router_in
 | --- | --- |
 | `POST` | `/api/voice/tts` |
 | `POST` | `/api/voice/stt` |
+
+#### `voice:ws_router` — `/ws` · public
+
+| Method | Path |
+| --- | --- |
+| `WS` | `/ws/voice/stt` |
 
 ### server
 

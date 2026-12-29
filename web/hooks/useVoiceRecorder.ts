@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiFetch, apiUrl } from "@/lib/api";
+import type { LiveDictation } from "@/lib/live-dictation";
 import { stripAudioMimeParameters } from "@/lib/voice-mime";
 
 export type RecorderState = "idle" | "recording" | "transcribing";
@@ -11,13 +12,19 @@ export type RecorderState = "idle" | "recording" | "transcribing";
  * Microphone capture → backend transcription. Records via MediaRecorder, posts
  * the clip to ``/api/voice/stt`` (which uses the admin-configured STT
  * provider), and hands the transcript back through ``onTranscript``.
+ *
+ * When that provider can stream, ``partial`` holds the words recognised so far
+ * and the clip is only uploaded if the live transcription fails.
  */
 export function useVoiceRecorder(onTranscript: (text: string) => void) {
   const [state, setState] = useState<RecorderState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [partial, setPartial] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const liveRef = useRef<LiveDictation | null>(null);
+  const unmountedRef = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
   onTranscriptRef.current = onTranscript;
 
@@ -37,11 +44,18 @@ export function useVoiceRecorder(onTranscript: (text: string) => void) {
       setError("Recording is not supported in this browser.");
       return;
     }
+    // Loaded on demand, while the browser asks for the microphone.
+    const liveModule = import("@/lib/live-dictation").catch(() => null);
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setError("Microphone permission denied.");
+      return;
+    }
+    const startLive = (await liveModule)?.startLiveDictation;
+    if (unmountedRef.current) {
+      stream.getTracks().forEach((track) => track.stop());
       return;
     }
     streamRef.current = stream;
@@ -55,12 +69,21 @@ export function useVoiceRecorder(onTranscript: (text: string) => void) {
       releaseStream();
       const blob = new Blob(chunksRef.current, { type: mimeType });
       chunksRef.current = [];
-      if (!blob.size) {
+      const live = liveRef.current;
+      liveRef.current = null;
+      if (unmountedRef.current || !blob.size) {
+        live?.cancel();
         setState("idle");
         return;
       }
       setState("transcribing");
       try {
+        const heard = live ? await live.finish() : null;
+        if (unmountedRef.current) return;
+        if (heard !== null) {
+          if (heard) onTranscriptRef.current(heard);
+          return;
+        }
         const ext = mimeType.includes("ogg")
           ? "ogg"
           : mimeType.includes("mp4")
@@ -91,6 +114,11 @@ export function useVoiceRecorder(onTranscript: (text: string) => void) {
     };
     recorder.start();
     recorderRef.current = recorder;
+    try {
+      liveRef.current = startLive?.(stream, setPartial) ?? null;
+    } catch {
+      liveRef.current = null; // the finished clip is uploaded instead
+    }
     setState("recording");
   }, [releaseStream, state]);
 
@@ -108,12 +136,15 @@ export function useVoiceRecorder(onTranscript: (text: string) => void) {
 
   // Stop the mic if the component unmounts mid-recording.
   useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
+      liveRef.current?.cancel();
       const recorder = recorderRef.current;
       if (recorder && recorder.state !== "inactive") recorder.stop();
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
-  return { state, error, toggle, start, stop };
+  return { state, error, partial, toggle, start, stop };
 }

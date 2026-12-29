@@ -104,6 +104,7 @@ WS /ws/knowledge-bases/{kb_name}/progress
 WS /ws/mastery-paths
 WS /ws/partners/{partner_id}
 WS /ws/partner-groups/{group_id}
+WS /ws/voice/stt
 ```
 
 旧的 `/api/v1/chat`、`/api/v1/ws` 与各功能的 API-prefixed socket 均已移除。上面是完整的规范 WebSocket namespace；`/ws` 统一处理所有 turn capability、回放、取消、重新生成与 `ask_user` 回复。
@@ -983,6 +984,12 @@ openapi-python-client generate --path deeptutor.openapi.json
 | --- | --- |
 | `POST` | `/api/voice/tts` |
 | `POST` | `/api/voice/stt` |
+
+#### `voice:ws_router` — `/ws` · public
+
+| 方法 | 路径 |
+| --- | --- |
+| `WS` | `/ws/voice/stt` |
 
 ### server
 

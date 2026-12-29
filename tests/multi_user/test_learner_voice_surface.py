@@ -13,6 +13,7 @@ from __future__ import annotations
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 import pytest
+from starlette.websockets import WebSocketDisconnect
 
 
 @pytest.fixture()
@@ -55,6 +56,8 @@ def learner_voice_client(monkeypatch, mu_isolated_root):
         prefix="/api/voice",
         dependencies=[Depends(auth.require_learning_surface)],
     )
+    app.include_router(voice.ws_router, prefix="/ws")
+    monkeypatch.setattr(voice, "stream_transcription", lambda *_args, **_kwargs: None)
     return TestClient(app), use_surfaces, calls
 
 
@@ -99,3 +102,25 @@ def test_non_chat_learner_stays_denied(learner_voice_client, surfaces) -> None:
     assert response.status_code == 403, response.text
     assert "cannot use the chat surface" in response.json()["detail"]
     assert calls == []
+
+
+def test_live_dictation_follows_the_chat_surface(learner_voice_client) -> None:
+    client, use_surfaces, _calls = learner_voice_client
+
+    use_surfaces("chat")
+    with client.websocket_connect("/ws/voice/stt?token=student-token") as websocket:
+        assert websocket.receive_json() == {"type": "unsupported"}
+
+    use_surfaces("reading")
+    with pytest.raises(WebSocketDisconnect) as denied:
+        with client.websocket_connect("/ws/voice/stt?token=student-token"):
+            pass
+    assert denied.value.code == 4003
+
+
+def test_live_dictation_requires_an_account(learner_voice_client) -> None:
+    client, _use_surfaces, _calls = learner_voice_client
+    with pytest.raises(WebSocketDisconnect) as denied:
+        with client.websocket_connect("/ws/voice/stt"):
+            pass
+    assert denied.value.code == 4001
